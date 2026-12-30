@@ -181,7 +181,7 @@ textarea{width:100%;min-height:64px;border:2px solid #d99a35;border-radius:12px;
       <button id="badgesBtn">徽章</button>
     </div>
   </div>
-  <div id="ver">v1.3.1</div>
+  <div id="ver">v1.4.0</div>
 </div>
 
 <div class="panel" id="panel"><div class="card">
@@ -195,7 +195,7 @@ window.addEventListener("error",function(e){var b=document.getElementById("error
 </script>
 <script>
 /* ================= 資料 ================= */
-var VERSION="1.3.1";
+var VERSION="1.4.0";
 var CHARS={
  frog:{no:"00",name:"奶蛙",color:0xf9c53a,belly:0xf7e3b0,scale:1,radius:.78,move:"單跳＋捧腹狂笑",desc:"黃色梨形大肚、米白肚皮、綠眼睛、一字嘴，常捧腹狂笑。"},
  smallfrog:{no:"01",name:"小奶蛙",color:0xffe066,belly:0xfff3d0,scale:.72,radius:.58,move:"二段彈跳",desc:"星星手小圓團，大眼睛張嘴笑，落地再彈一次。"},
@@ -213,7 +213,9 @@ var CHARS={
  bigear:{no:"13",name:"大耳奶兜",color:0xfff6ec,belly:0xf7e3d0,scale:1,radius:.72,move:"大垂耳遮判定",desc:"白圓身、長垂耳粉耳尖，瞄身體不要瞄耳朵。"},
  god:{no:"14",name:"奶神",color:0xffc93f,belly:0xf7e3b0,scale:1,radius:.7,move:"漂浮假落地",desc:"金光加身、閉眼漂浮，假落地騙刀，神聖演出。"},
  angel:{no:"15",name:"奶天使",color:0xf7bd3a,belly:0xf7e3b0,scale:.95,radius:.66,move:"翅膀漂浮假落地",desc:"白翅膀、舉手招呼，漂浮假落地。"},
- jumpfrog:{no:"16",name:"奶跳蛙",color:0xf7e3b0,belly:0xffffff,scale:.85,radius:.66,move:"高跳連跳",desc:"奶白圓頂身、超大綠眼睛小腳，高跳連跳。"}
+ jumpfrog:{no:"16",name:"奶跳蛙",color:0xf7e3b0,belly:0xffffff,scale:.85,radius:.66,move:"高跳連跳",desc:"奶白圓頂身、超大綠眼睛小腳，高跳連跳。"},
+ slime:{no:"17",name:"史奶姆",color:0xffd7e2,belly:0xffeef2,scale:.98,radius:.8,move:"壓扁滑步＋肚皮彈跳",desc:"【新增成員】半透明粉白果凍圓頂身，體內有粉紅核心與落葉，綠圈大眼睛；壓扁、拉伸、螺旋扭身都超明顯。",isNew:true},
+ rabbit:{no:"18",name:"奶兔",color:0xf9d976,belly:0xfff3d0,scale:.92,radius:.66,move:"旋轉跳＋之字跳",desc:"【新增成員】奶黃圓潤身、兩隻長直耳朵粉紅內耳、綠圈眼睛紅小嘴，旋轉跳與快速側移時耳朵跟著晃。",isNew:true}
 };
 var LEVELS=[
  {t:"奶蛙登場",chars:["frog"],tip:"刀靠近牠會壓低身子預備閃躲；下刀逼牠翻滾跳開，腳底碰砧板瞬間再下刀！"},
@@ -230,7 +232,7 @@ var LEVELS=[
  {t:"貓魚雙打",chars:["cat","fish"],tip:"奶貓炸毛、奶魚斜滑，先切哪隻都可以。"},
  {t:"大耳與跳蛙",chars:["bigear","jumpfrog"],tip:"大耳朵遮判定瞄身體；奶跳蛙高跳連跳。"},
  {t:"神與天使",chars:["god","angel"],tip:"光環翅膀漂浮假落地，等真的碰砧板。"},
- {t:"奶氏全家桶",chars:["smallfrog","egg","mouse","powder","dog","bean","poop","dounai","chicken","sigma","cat","fish","bigear","god","angel","jumpfrog","frog"],waves:true,tip:"17 位分波登場，奶蛙最後壓軸，最後再處理奶蛙！"}
+ {t:"奶氏全家桶",chars:["smallfrog","egg","mouse","powder","dog","bean","poop","dounai","chicken","sigma","cat","fish","bigear","god","angel","jumpfrog","slime","rabbit","frog"],waves:true,tip:"19 位分波登場，新增史奶姆與奶兔在後段加入，奶蛙最後壓軸！"}
 ];
 var KNIVES=[
  ["原木菜刀",0,0x8a5a2b,0xdfe6ee,"none",0xffffff],["櫻花刀",120,0xff8fab,0xffe3ec,"sakura",0xffb7d5],
@@ -273,10 +275,16 @@ var PERSONALITIES=[
 ];
 /* ================= 存檔（本次開啟） ================= */
 var S={coins:300,unlocked:1,cleared:{},stars:{},knives:[0],knife:0,extras:[],badges:[],
- misses:0,mouseTricks:0,bestSpeed:null,bestSurvival:0,unlockedChars:["frog"],
+ misses:0,mouseTricks:0,bestSpeed:null,bestSurvival:0,unlockedChars:["frog","slime","rabbit"],
  settings:{music:.6,sfx:.9,muted:false,shake:true,assist:true,unlockAll:false}};
 function saveCode(){try{return btoa(unescape(encodeURIComponent(JSON.stringify(S))));}catch(e){return "";}}
-function loadCode(c){try{var o=JSON.parse(decodeURIComponent(escape(atob(c.trim()))));if(o&&typeof o.coins==="number"){S=o;refreshMenu();return true;}}catch(e){}return false;}
+function loadCode(c){try{var o=JSON.parse(decodeURIComponent(escape(atob(c.trim()))));if(o&&typeof o.coins==="number"){
+ /* 舊存檔碼相容：補齊新欄位與新增成員（史奶姆、奶兔直接解鎖可選），不動其他進度 */
+ if(!Array.isArray(o.unlockedChars))o.unlockedChars=["frog"];
+ o.unlockedChars=o.unlockedChars.filter(function(t,i,a){return CHARS[t]&&a.indexOf(t)===i;});
+ ["frog","slime","rabbit"].forEach(function(t){if(o.unlockedChars.indexOf(t)<0)o.unlockedChars.push(t);});
+ if(!o.settings)o.settings={music:.6,sfx:.9,muted:false,shake:true,assist:true,unlockAll:false};
+ S=o;refreshMenu();return true;}}catch(e){}return false;}
 function grantBadge(id){if(S.badges.indexOf(id)<0){S.badges.push(id);var b=BADGES.filter(function(x){return x.id===id;})[0];if(b)setTimeout(function(){toast("🏅 獲得徽章："+b.name);sfx("coin");},600);}}
 function checkBadges(){if(S.coins>=1500)grantBadge("rich");if(S.knives.length>=8)grantBadge("collector");}
 /* ================= 音效（Web Audio 原創合成） ================= */
@@ -446,9 +454,11 @@ function buildKnife(){
  knifeGroup.rotation.set(0,-.5,0);
  scene.add(knifeGroup);
 }
-/* ================= 角色模型（GLB 直接套用） =================
-   13 位（奶蛙～奶魚）來自 sheepbooy/naiwa-models 的 models/preview 輕量 GLB，
+/* ================= 角色模型（GLB 直接套用＋史奶姆程序化） =================
+   14 位（奶蛙～奶魚、奶兔）來自 sheepbooy/naiwa-models 的 models/preview 輕量 GLB，
    CC BY-NC 4.0；大耳奶兜、奶神、奶天使來自 NaiwaHub。
+   史奶姆（No.17）現成來源無此模型，依使用者參考圖以程式捏出：
+   半透明果凍圓頂（雙層殼＋高光）、粉紅核心、體內落葉、綠圈大眼睛。
    奶跳蛙（No.16）兩個來源皆無此模型（NaiwaHub「奶蹦」為松鼠造型，非奶跳蛙），
    暫以明確標示的「模型缺漏」標示牌呈現，不以其他模型冒充。
    檔案經量化壓縮（位置 int16／法線 int8／UV uint16）、貼圖縮至 1024 JPEG，
@@ -464,12 +474,14 @@ var MODEL_SRC={
  sigma:"assets/models/sigma.glb.b64",cat:"assets/models/cat.glb.b64",
  fish:"assets/models/fish.glb.b64",bigear:"assets/models/bigear.glb.b64",
  god:"assets/models/god.glb.b64",angel:"assets/models/angel.glb.b64",
- jumpfrog:null
+ jumpfrog:null,slime:null,rabbit:"assets/models/rabbit.glb.b64"
 };
+/* 程序化模型（不需載入 GLB）：奶跳蛙缺漏標示牌、史奶姆果凍模型 */
+var PROCEDURAL={jumpfrog:true,slime:true};
 /* 個別微調：h=高度倍率（基準高 1.9），yaw=面向修正 */
 var MODEL_TUNE={
  frog:{h:1.04},powder:{h:1.06},sigma:{h:.94},bean:{h:.96},
- dounai:{h:1.16,yaw:-.3},fish:{h:1.04,yaw:.3},angel:{h:1.38,yaw:-.35}
+ dounai:{h:1.16,yaw:-.3},fish:{h:1.04,yaw:.3},angel:{h:1.38,yaw:-.35},rabbit:{h:1.14,tint:0xffe08a}
 };
 var MODEL_CACHE={};
 var gltfLoader=null;
@@ -492,7 +504,7 @@ function makeHat(kind){
  return g;
 }
 function modelReady(type){
- return type==="jumpfrog"||!!(MODEL_CACHE[type]&&MODEL_CACHE[type].status==="ready");
+ return !!PROCEDURAL[type]||!!(MODEL_CACHE[type]&&MODEL_CACHE[type].status==="ready");
 }
 function normalizeModel(type,obj){
  var tune=MODEL_TUNE[type]||{};
@@ -511,13 +523,14 @@ function normalizeModel(type,obj){
  obj.traverse(function(o){
   if(o.isMesh){
    o.castShadow=true;o.receiveShadow=true;
-   if(o.material){o.material.side=THREE.FrontSide;}
+   if(o.material){o.material.side=THREE.FrontSide;
+    if(tune.tint&&o.material.color)o.material.color.setHex(tune.tint);}
   }
  });
  return{template:wrap,height:height,width:size.x*s,depth:size.z*s};
 }
 function loadModel(type,force){
- if(type==="jumpfrog")return Promise.resolve(null);
+ if(PROCEDURAL[type])return Promise.resolve(null);
  var entry=MODEL_CACHE[type];
  if(entry&&entry.status==="ready")return Promise.resolve(entry);
  if(entry&&entry.status==="loading")return entry.promise;
@@ -578,7 +591,7 @@ function showModelError(err,retryFn){
 /* 按需載入一組模型，顯示進度；全部就緒才 resolve */
 function ensureModels(types,retryFn){
  var need=[];
- types.forEach(function(t){if(t!=="jumpfrog"&&need.indexOf(t)<0)need.push(t);});
+ types.forEach(function(t){if(!PROCEDURAL[t]&&need.indexOf(t)<0)need.push(t);});
  var pending=need.filter(function(t){return !modelReady(t);});
  if(!pending.length)return Promise.resolve();
  var done=need.length-pending.length;
@@ -605,7 +618,7 @@ function ensureModels(types,retryFn){
 var preloadQueue=[],preloadBusy=false;
 function queuePreload(types){
  types.forEach(function(t){
-  if(t!=="jumpfrog"&&!modelReady(t)&&preloadQueue.indexOf(t)<0)preloadQueue.push(t);
+  if(!PROCEDURAL[t]&&!modelReady(t)&&preloadQueue.indexOf(t)<0)preloadQueue.push(t);
  });
  pumpPreload();
 }
@@ -619,6 +632,119 @@ function pumpPreload(){
  },function(){
   preloadBusy=false;pumpPreload();
  });
+}
+/* 史奶姆（No.17）：依參考圖程序化捏製——雙層透明果凍殼、粉紅核心、體內落葉、綠圈大眼 */
+function makeSlime(){
+ var g=new THREE.Group();
+ function jellyMat(color,opacity,side){
+  return new THREE.MeshPhysicalMaterial({color:color,transparent:true,opacity:opacity,
+   roughness:.07,metalness:0,clearcoat:1,clearcoatRoughness:.12,ior:1.4,
+   specularIntensity:1.1,depthWrite:false,side:side||THREE.FrontSide});
+ }
+ /* 果凍圓頂：Lathe 剖面（底部攤平、腰部微鼓、頂部圓潤） */
+ var profile=[[0,.045],[.42,.04],[.68,.055],[.86,.13],[.96,.29],[1.0,.53],[.98,.79],
+  [.9,1.05],[.76,1.27],[.55,1.43],[.3,1.51],[0,1.54]].map(function(p){
+  return new THREE.Vector2(p[0],p[1]);});
+ var domeGeo=new THREE.LatheGeometry(profile,52);
+ /* 底部果凍裙邊（攤在砧板上的厚度感） */
+ var skirt=new THREE.Mesh(new THREE.SphereGeometry(.92,40,20),jellyMat(0xffdbe6,.34));
+ skirt.scale.set(1.06,.13,1.06);skirt.position.y=.055;skirt.renderOrder=1;g.add(skirt);
+ /* 粉紅核心：大橢圓＋內層亮芯＋下半部圓肚 */
+ var coreMat=new THREE.MeshStandardMaterial({color:0xffaec4,roughness:.38,metalness:0,
+  transparent:true,opacity:.68,emissive:0xff7d9c,emissiveIntensity:.12});
+ var core=new THREE.Mesh(new THREE.SphereGeometry(.5,36,26),coreMat);
+ core.scale.set(.84,1.02,.84);core.position.set(0,.63,-.1);core.renderOrder=1;g.add(core);
+ var coreBelly=new THREE.Mesh(new THREE.SphereGeometry(.43,32,22),coreMat);
+ coreBelly.scale.set(.94,.78,.94);coreBelly.position.set(0,.42,-.06);coreBelly.renderOrder=1;g.add(coreBelly);
+ var coreGlow=new THREE.Mesh(new THREE.SphereGeometry(.27,28,20),
+  new THREE.MeshStandardMaterial({color:0xffd3df,roughness:.3,transparent:true,opacity:.95,
+   emissive:0xffa9bf,emissiveIntensity:.25}));
+ coreGlow.scale.set(.9,1.12,.9);coreGlow.position.set(-.04,.62,.02);coreGlow.renderOrder=2;g.add(coreGlow);
+ /* 體內落葉：尖橢圓葉片＋葉梗，包在果凍下半部前側 */
+ function makeLeaf(color,len){
+  var s=new THREE.Shape();
+  s.moveTo(0,-len/2);s.quadraticCurveTo(len*.42,-len*.12,0,len/2);
+  s.quadraticCurveTo(-len*.42,-len*.12,0,-len/2);
+  var leaf=new THREE.Group();
+  var blade=new THREE.Mesh(new THREE.ShapeGeometry(s,14),
+   new THREE.MeshStandardMaterial({color:color,roughness:.85,side:THREE.DoubleSide}));
+  leaf.add(blade);
+  var vein=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,len*.92,6),clay(0x7a4a21,.9));
+  vein.position.z=.006;leaf.add(vein);
+  var stem=new THREE.Mesh(new THREE.CylinderGeometry(.014,.018,len*.34,6),clay(0x6b4420,.9));
+  stem.position.y=-len*.62;stem.rotation.z=.35;leaf.add(stem);
+  return leaf;
+ }
+ [[-.48,.2,.4,1.05,-.75,0xb5651d,.42],[-.08,.15,.55,-.5,-.85,0xd98e4a,.48],
+  [.4,.21,.42,-1.15,-.7,0x9c6642,.4],[.16,.32,.48,.45,-.6,0xc97b3f,.34],
+  [-.32,.34,.42,1.45,-.55,0x8a9a5b,.3],[.56,.13,.26,-1.7,-.8,0xa9713a,.32]].forEach(function(L){
+  var leaf=makeLeaf(L[5],L[6]);
+  leaf.position.set(L[0],L[1],L[2]);leaf.rotation.set(L[4],L[0]*.7,L[3]);
+  leaf.renderOrder=2;g.add(leaf);
+ });
+ /* 體內小氣泡 */
+ [[-.55,.95,.3,.05],[.58,1.05,.22,.04],[.3,1.28,.3,.035],[-.2,1.32,.28,.03],
+  [.66,.62,.35,.045],[-.68,.55,.3,.04],[.08,.95,.62,.03],[-.45,.7,.55,.028]].forEach(function(b){
+  var bub=new THREE.Mesh(new THREE.SphereGeometry(b[3],14,10),
+   new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.5,
+    roughness:.05,clearcoat:1,depthWrite:false}));
+  bub.position.set(b[0],b[1],b[2]);bub.renderOrder=3;g.add(bub);
+ });
+ /* 頂部粉色透光層：圓頂上半部帶粉白漸層感 */
+ var domeTint=new THREE.Mesh(new THREE.SphereGeometry(.74,36,22),jellyMat(0xffc9da,.2));
+ domeTint.scale.set(1.02,.62,1.02);domeTint.position.y=1.08;domeTint.renderOrder=3;g.add(domeTint);
+ /* 內殼（背面）＋外殼：雙層透光，邊緣有厚度、高光有層次 */
+ var innerShell=new THREE.Mesh(domeGeo,jellyMat(0xffbcd2,.27,THREE.BackSide));
+ innerShell.scale.set(.93,.945,.93);innerShell.position.y=.035;innerShell.renderOrder=3;g.add(innerShell);
+ var outerShell=new THREE.Mesh(domeGeo,jellyMat(0xffdbe7,.42));
+ outerShell.renderOrder=4;g.add(outerShell);
+ /* 底部果凍環 */
+ var rim=new THREE.Mesh(new THREE.TorusGeometry(.85,.085,16,52),jellyMat(0xffeef3,.5));
+ rim.rotation.x=Math.PI/2;rim.scale.set(1,1,.55);rim.position.y=.1;rim.renderOrder=4;g.add(rim);
+ /* 綠圈大眼睛：白眼球＋綠虹膜＋黑瞳＋雙高光，立體貼合表面 */
+ [-1,1].forEach(function(side){
+  var eye=new THREE.Group();
+  var white=new THREE.Mesh(new THREE.SphereGeometry(.172,28,20),clay(0xffffff,.22));
+  white.scale.set(1,1.14,.48);eye.add(white);
+  var iris=new THREE.Mesh(new THREE.SphereGeometry(.136,24,18),clay(0x57a773,.25));
+  iris.scale.set(1,1.12,.42);iris.position.z=.055;eye.add(iris);
+  var pupil=new THREE.Mesh(new THREE.SphereGeometry(.083,20,14),clay(0x1d2731,.18));
+  pupil.scale.set(1,1.15,.45);pupil.position.z=.105;eye.add(pupil);
+  var hl=new THREE.Mesh(new THREE.SphereGeometry(.037,12,8),
+   new THREE.MeshBasicMaterial({color:0xffffff}));
+  hl.position.set(-.042,.068,.155);eye.add(hl);
+  var hl2=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8),
+   new THREE.MeshBasicMaterial({color:0xffffff}));
+  hl2.position.set(.045,-.045,.15);eye.add(hl2);
+  eye.position.set(side*.4,1.07,.66);eye.rotation.set(-.22,side*.38,0);
+  eye.renderOrder=5;g.add(eye);
+  /* 粉紅腮紅 */
+  var cheek=new THREE.Mesh(new THREE.SphereGeometry(.13,20,14),
+   new THREE.MeshStandardMaterial({color:0xff9eb8,roughness:.6,transparent:true,opacity:.5,depthWrite:false}));
+  cheek.scale.set(1.3,.62,.3);cheek.position.set(side*.6,.84,.66);
+  cheek.rotation.y=side*.55;cheek.renderOrder=5;g.add(cheek);
+ });
+ /* 小嘴：立體弧線＋小舌頭 */
+ var mouth=new THREE.Mesh(new THREE.TorusGeometry(.085,.021,10,24,Math.PI),clay(0x9c3d54,.45));
+ mouth.rotation.z=Math.PI;mouth.rotation.x=-.2;mouth.position.set(0,.85,.86);
+ mouth.renderOrder=5;g.add(mouth);
+ var tongue=new THREE.Mesh(new THREE.SphereGeometry(.045,14,10),clay(0xff8fab,.4));
+ tongue.scale.set(1.15,.55,.4);tongue.position.set(0,.788,.855);tongue.renderOrder=5;g.add(tongue);
+ /* 殼面高光：左上長條反光＋小光點 */
+ var shine=new THREE.Mesh(new THREE.SphereGeometry(.16,20,14),
+  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55,depthWrite:false}));
+ shine.scale.set(.38,1.4,.16);shine.position.set(-.52,1.24,.56);
+ shine.rotation.set(-.35,0,.52);shine.renderOrder=6;g.add(shine);
+ var shineDot=new THREE.Mesh(new THREE.SphereGeometry(.05,12,8),
+  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false}));
+ shineDot.scale.set(1,1,.4);shineDot.position.set(-.17,1.4,.6);shineDot.renderOrder=6;g.add(shineDot);
+ var shine2=new THREE.Mesh(new THREE.SphereGeometry(.09,16,10),
+  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.4,depthWrite:false}));
+ shine2.scale.set(.5,1.3,.16);shine2.position.set(.62,1.02,.58);
+ shine2.rotation.set(-.3,0,-.45);shine2.renderOrder=6;g.add(shine2);
+ g.traverse(function(o){if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
+ core.castShadow=true;coreBelly.castShadow=true;
+ return g;
 }
 function makeMissingSign(){
  var g=new THREE.Group();
@@ -647,6 +773,8 @@ function makeCharacter(type){
  var height=1.9,modelObj;
  if(type==="jumpfrog"){
   modelObj=makeMissingSign();height=1.75;
+ }else if(type==="slime"){
+  modelObj=makeSlime();height=1.54;
  }else{
   var entry=MODEL_CACHE[type];
   if(!entry||entry.status!=="ready")
@@ -664,9 +792,10 @@ function makeCharacter(type){
   extra:{wings:[]}};
 }
 var CREDITS_HTML='<div class="credits"><b>角色模型來源與授權</b><br>'+
- '奶蛙～奶魚（13 位）：<a href="https://github.com/sheepbooy/naiwa-models" target="_blank" rel="noopener">sheepbooy/naiwa-models</a> preview GLB，'+
+ '奶蛙～奶魚、奶兔（14 位）：<a href="https://github.com/sheepbooy/naiwa-models" target="_blank" rel="noopener">sheepbooy/naiwa-models</a> preview GLB，'+
  '<a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY-NC 4.0</a>（姓名標示—非商業性）。<br>'+
  '大耳奶兜、奶神、奶天使：<a href="https://naiwahub.com/zh/assets/3d-models" target="_blank" rel="noopener">NaiwaHub 奶蛙 3D 模型</a>。<br>'+
+ '史奶姆（No.17，新增成員）：現成來源無此模型，依參考圖由本遊戲以程式原創捏製（透明果凍、粉紅核心、體內落葉）。<br>'+
  '本遊戲對模型做了量化壓縮、貼圖縮小、大耳奶兜減面與材質光照調整；僅供非商業遊玩。<br>'+
  '奶跳蛙（No.16）兩個來源皆無此模型（NaiwaHub「奶蹦」為松鼠造型），暫以「模型缺漏」標示牌呈現。</div>';
 /* ================= 遊戲狀態 ================= */
@@ -691,7 +820,9 @@ var BEHAVIOR={
  bigear:{dur:.88,height:1.4,pause:[.8,1.3],dist:1.5,flip:.4},
  god:{dur:1.1,height:1.5,pause:[.8,1.4],dist:1.6,flip:.15,floaty:true},
  angel:{dur:1.05,height:1.55,pause:[.7,1.2],dist:1.7,flip:.3,floaty:true},
- jumpfrog:{dur:.8,height:2.1,pause:[.45,.85],dist:1.8,flip:.6,double:true}
+ jumpfrog:{dur:.8,height:2.1,pause:[.45,.85],dist:1.8,flip:.6,double:true},
+ slime:{dur:.8,height:.95,pause:[.55,1.05],dist:1.55,flip:.25,double:true,wobble:true},
+ rabbit:{dur:.6,height:1.5,pause:[.45,.85],dist:1.85,flip:.7,double:true}
 };
 function toast(msg,ms){var t=document.getElementById("toast");t.textContent=msg;t.className="on";
  clearTimeout(toast._t);toast._t=setTimeout(function(){t.className="";},ms||1900);}
@@ -728,7 +859,7 @@ function spawnEntity(type,x,z,opts){
   airDodge:null,airDodgeUsed:false,lastDodgeType:null,dodgeCount:0,homeX:x,homeZ:z};
  G.entities.push(e);return e;
 }
-var MENU_SETS=[["smallfrog","cat","angel","poop"],["chicken","mouse","bigear","jumpfrog"],["dog","dounai","god","bean"],["powder","fish","sigma","egg"]];
+var MENU_SETS=[["slime","cat","angel","rabbit"],["smallfrog","cat","angel","poop"],["chicken","mouse","bigear","jumpfrog"],["dog","dounai","god","bean"],["powder","fish","sigma","egg"]];
 function spawnMenuScene(){
  var set=MENU_SETS[G.menuSet%MENU_SETS.length];
  var types=["frog"].concat(set);
@@ -884,7 +1015,9 @@ var DODGE_PREFS={
  bigear:["rollRight","belly","spin","slide"],
  god:["slide","spin","dash"],
  angel:["spin","spiral","slide","backflip"],
- jumpfrog:["belly","zigzag","spin","backflip"]
+ jumpfrog:["belly","zigzag","spin","backflip"],
+ slime:["slide","belly","spiral","rollRight","zigzag"],
+ rabbit:["spin","zigzag","dash","backflip","belly"]
 };
 function dodgeLevelFactor(){
  if(G.mode==="survival")return .95;
@@ -1152,7 +1285,8 @@ function updateEntity(e,dt,time){
   g.position.set(e.x+e.alertDirX*.06*al,
    BOARD_Y+Math.abs(Math.sin(time*2.6+e.dancePhase))*.05*(1-al*.7),
    e.z+e.alertDirZ*.06*al);
-  g.scale.set(baseS*(1+.13*al),baseS*(1-.18*al),baseS*(1+.13*al));
+  var jelly=e.type==="slime"?1.8:1;
+  g.scale.set(baseS*(1+.13*al*jelly),baseS*(1-.18*al*jelly),baseS*(1+.13*al*jelly));
   g.rotation.z=Math.sin(time*2.2+e.dancePhase)*.05*(1-al)
    -e.alertDirX*.22*al+Math.sin(time*16+e.dancePhase)*.035*al;
   g.rotation.y=e.baseYaw+e.alertDirX*.18*al;
@@ -1180,7 +1314,8 @@ function updateEntity(e,dt,time){
   if(e.t>=.5){e.state="idle";e.idleTimer=rand(.35,.8);sfx("laugh");toast(CHARS[e.type].name+"：假動作！😂",900);if(e.type==="dounai")spawnBurst(e.x,BOARD_Y+1.1,e.z+.5,0xffffff,14,false,1.5);}
  }else if(e.state==="crouch"){
   e.t+=dt;var cp=Math.min(1,e.t/(e.crouchForced?.13:.24));
-  g.scale.set(CHARS[e.type].scale*(1+cp*.2),CHARS[e.type].scale*(1-cp*.34),CHARS[e.type].scale*(1+cp*.2));
+  var cj=e.type==="slime"?1.55:1;
+  g.scale.set(CHARS[e.type].scale*(1+cp*.2*cj),CHARS[e.type].scale*(1-cp*.34*cj),CHARS[e.type].scale*(1+cp*.2*cj));
   g.position.set(e.x,BOARD_Y,e.z);
   if(cp>=1){var small=e.crouchSmall;e.crouchSmall=false;g.scale.setScalar(CHARS[e.type].scale);startHop(e,e.crouchForced,small);}
  }else if(e.state==="air"){
@@ -1200,7 +1335,7 @@ function updateEntity(e,dt,time){
   if(e.airDodge&&e.airDodge.t<e.airDodge.dur)
    h+=Math.sin(Math.min(1,e.airDodge.t/e.airDodge.dur)*Math.PI)*.22;
   g.position.set(e.x,BOARD_Y+h,e.z);
-  var stretch=1+Math.sin(p*Math.PI)*.16;
+  var stretch=1+Math.sin(p*Math.PI)*(e.type==="slime"?.3:(e.type==="rabbit"?.22:.16));
   g.scale.set(CHARS[e.type].scale*(2-stretch)*.94+CHARS[e.type].scale*.06,CHARS[e.type].scale*stretch,CHARS[e.type].scale);
   if(b.roll)g.rotation.x=p*Math.PI*2*(e.to.x>e.from.x?1:-1)*.6;
   else if(e.type==="fish")g.rotation.z=Math.sin(p*Math.PI*2)*.9;
@@ -1236,6 +1371,10 @@ function updateEntity(e,dt,time){
    msy=1+.1*Math.abs(Math.sin(dp3*Math.PI*2))-.28*contact2;
    msx=1+.18*contact2;msz=1+.18*contact2;
   }else{msy=1+.12*ds;msx=1-.06*ds;msz=1-.06*ds;}
+  if(e.type==="slime"){ /* 透明身體壓扁／拉伸加倍明顯 */
+   msy=clamp(1+(msy-1)*1.6,.32,1.38);
+   msx=clamp(1+(msx-1)*1.6,.72,1.45);msz=clamp(1+(msz-1)*1.6,.72,1.45);
+  }
   g.scale.set(bs*msx,bs*msy,bs*msz);
   g.rotation.set(0,e.baseYaw+ddir.x*.25*ds,0);
   e.ring.position.set(e.to.x,BOARD_Y+.04,e.to.z);
@@ -1255,9 +1394,10 @@ function updateEntity(e,dt,time){
   }
  }else if(e.state==="landed"){
   e.landedT+=dt;
-  g.scale.set(CHARS[e.type].scale*(1+sq*.24+.1*al),
-   CHARS[e.type].scale*(1-sq*.3-.13*al),
-   CHARS[e.type].scale*(1+sq*.24+.1*al));
+  var lj=e.type==="slime"?1.7:1;
+  g.scale.set(CHARS[e.type].scale*(1+sq*.24*lj+.1*al*lj),
+   CHARS[e.type].scale*(1-sq*.3*lj-.13*al*lj),
+   CHARS[e.type].scale*(1+sq*.24*lj+.1*al*lj));
   g.position.set(e.x,BOARD_Y,e.z);
   g.rotation.z=-e.alertDirX*.16*al+Math.sin(time*16+e.dancePhase)*.025*al;
   g.rotation.x=e.alertDirZ*.11*al;
@@ -1285,14 +1425,15 @@ function updateEntity(e,dt,time){
    g.scale.setScalar(CHARS[e.type].scale*(1+Math.sin(dp2*2)*.035));
   }else{
   g.position.set(e.x,BOARD_Y+Math.abs(Math.sin(dp2))*.32,e.z);
-  g.rotation.y=Math.sin(dp2*.5)*.55;g.rotation.z=Math.sin(dp2)*.14;g.rotation.x=0;
+  g.rotation.y=Math.sin(dp2*.5)*(e.type==="slime"?.3:(e.type==="rabbit"?.42:.55));
+  g.rotation.z=Math.sin(dp2)*.14;g.rotation.x=0;
   g.scale.setScalar(CHARS[e.type].scale*(1+Math.sin(dp2*2)*.04));
   }
  }else if(e.state==="sliced"){
   g.visible=false;
  }
  /* 靜態 GLB 整體動畫：內層搖晃／脈動，配合外層跳躍、壓縮拉伸與旋轉 */
- var inner=e.rig.inner,ix=0,iy=0,iz=0,isc=1,iAxis=null,iAngle=0;
+ var inner=e.rig.inner,ix=0,iy=0,iz=0,isc=1,isx=1,isy=1,isz=1,iAxis=null,iAngle=0;
  if(e.state==="wait"||e.state==="idle"){
   if(e.laughT<0){ix=-.1+Math.sin(time*11+e.dancePhase)*.05;
    isc=1+Math.abs(Math.sin(time*11+e.dancePhase))*.045;}
@@ -1334,7 +1475,28 @@ function updateEntity(e,dt,time){
    new THREE.Vector3(iAxis.x/axisLen,0,iAxis.z/axisLen),iAngle);
   if(iy)inner.rotateY(iy);
  }else inner.rotation.set(ix,iy,iz);
- inner.scale.setScalar(isc);
+ /* 史奶姆果凍晃動（非等比）＋奶兔長耳跟晃（整體搖擺模擬耳朵延遲） */
+ if(e.type==="slime"){
+  if(e.state==="wait"||e.state==="idle"||e.state==="dance"){
+   var wob=Math.sin(time*6.2+e.dancePhase);
+   isy*=1+wob*.055;isx*=1-wob*.042;isz*=1-wob*.042;
+  }else if(e.state==="landed"){isy*=1-sq*.16;isx*=1+sq*.13;isz*=1+sq*.13;}
+  else if(e.state==="dodge"&&e.dodge){
+   var gp2=Math.min(1,e.t/Math.max(.001,e.dur));
+   var wob2=Math.sin(gp2*Math.PI*3)*Math.sin(gp2*Math.PI);
+   isy*=1+wob2*.11;isx*=1-wob2*.08;isz*=1-wob2*.08;
+  }else if(e.state==="air"){
+   var pp2=Math.min(1,e.t/Math.max(.001,e.dur));
+   isy*=1+Math.sin(pp2*Math.PI)*.09;isx*=1-Math.sin(pp2*Math.PI)*.06;isz*=1-Math.sin(pp2*Math.PI)*.06;
+  }
+ }
+ if(e.type==="rabbit"){
+  if(e.state==="air"||e.state==="dodge")iz+=Math.sin(time*13+e.dancePhase)*.065;
+  else if(e.state==="dance")iz+=Math.sin(time*8.8+e.dancePhase)*.05;
+  else if(e.state==="wait"||e.state==="idle")iz+=Math.sin(time*3.4+e.dancePhase)*.028;
+  else if(e.state==="landed")iz+=sq*Math.sin(time*18+e.dancePhase)*.05;
+ }
+ inner.scale.set(isc*isx,isc*isy,isc*isz);
  /* 影子跟隨 */
  var heightAbove=Math.max(0,g.position.y-BOARD_Y);
  e.shadow.position.set(e.x,BOARD_Y+.02,e.z);
@@ -1387,15 +1549,24 @@ function sliceEntity(e){
     o.material.clippingPlanes=[plane];o.material.clipShadows=true;o.castShadow=true;}
   });
   half.add(clone);
-  /* 切面：奶白內裡橢圓，貼在裁切面上 */
-  var inner=mesh(new THREE.CircleGeometry(.6,28),clay(0xfff6e0,.65),0,e.rig.height*.5,0);
+  /* 切面：奶白內裡橢圓，貼在裁切面上；史奶姆是粉紅半透明果凍切面 */
+  var innerMat=e.type==="slime"
+   ?new THREE.MeshPhysicalMaterial({color:0xffc9d9,roughness:.12,clearcoat:1,transparent:true,opacity:.78})
+   :clay(0xfff6e0,.65);
+  var inner=mesh(new THREE.CircleGeometry(.6,28),innerMat,0,e.rig.height*.5,0);
   inner.rotation.y=side>0?-Math.PI/2:Math.PI/2;inner.scale.set(1,Math.max(.8,e.rig.height*.72),1);
   inner.material.clippingPlanes=[plane];
+  if(e.type==="slime")inner.renderOrder=5;
   half.add(inner);
   half.position.set(e.x,BOARD_Y,e.z);scene.add(half);
   G.halves.push({m:half,plane:plane,side:side,vx:side*rand(1.1,1.7),vz:rand(-.4,.4),spin:-side*rand(1.6,2.4),t:0});
  });
  spawnBurst(e.x,BOARD_Y+.85,e.z,0xffffff,26,false,2.4);       /* 牛奶飛濺 */
+ if(e.type==="slime"){ /* 兩坨透明果凍＋核心碎塊與落葉飛散（不血腥） */
+  spawnBurst(e.x,BOARD_Y+.7,e.z,0xffb7c9,22,false,2.2);
+  spawnBurst(e.x,BOARD_Y+.55,e.z,0xd98e4a,10,false,1.9);
+  spawnBurst(e.x,BOARD_Y+.6,e.z,0x8a9a5b,6,false,1.7);
+ }
  spawnBurst(e.x,BOARD_Y+1.1,e.z,0xffd23f,14,true,2.0);        /* 星星 */
  if(fx!==0xffffff)spawnBurst(e.x,BOARD_Y+.9,e.z,fx,12,true,2.6);
  sfx("splash");sfx("pop");
@@ -1743,7 +1914,7 @@ document.getElementById("panelClose").onclick=function(){sfx("click");
  if(G.mode==="result"||(G.mode==="survival"&&G.survival&&G.survival.over)){goMenu();return;}
  closePanel();};
 function openLevels(){
- var html='<p style="font-weight:800;color:#9a7434;margin:4px 0 12px">共 15 關、官網 17 位奶氏家族成員（No.00～No.16）。BONUS 連切每 3 關一次，只在第 3、6、9、12、15 關通關後出現。前五關連續通關會記錄計時衝刺'+
+ var html='<p style="font-weight:800;color:#9a7434;margin:4px 0 12px">共 15 關、19 位奶氏家族成員（官網 No.00～No.16＋新增史奶姆 No.17、奶兔 No.18）。BONUS 連切每 3 關一次，只在第 3、6、9、12、15 關通關後出現。前五關連續通關會記錄計時衝刺'+
   (S.bestSpeed?'（最佳 '+S.bestSpeed.time.toFixed(1)+' 秒 · '+S.bestSpeed.chops+' 刀）':'')+'。</p><div class="grid">';
  LEVELS.forEach(function(lv,i){
   var locked=!S.settings.unlockAll&&i+1>S.unlocked;
@@ -1785,13 +1956,13 @@ function openExtras(){
   html+='<button class="cell'+(owned?"":" locked")+'" data-extra="'+x.id+'" '+(owned?"":"disabled")+'>'+
    '<span class="big">'+(owned?x.icon:"🔒")+'</span><span>'+x.name+'</span><small>'+(owned?"點我重看":x.cond)+'</small></button>';
  });
- html+='</div><h3 style="color:#6a4410;margin:18px 0 4px">奶氏家族圖鑑（'+S.unlockedChars.length+' / 17）</h3>'+
- '<p style="font-weight:800;color:#9a7434;margin:0 0 10px">官網 No.00～No.16，遇見即解鎖；點已解鎖角色可重看專屬演出。</p><div class="grid">';
+ html+='</div><h3 style="color:#6a4410;margin:18px 0 4px">奶氏家族圖鑑（'+S.unlockedChars.length+' / 19）</h3>'+
+ '<p style="font-weight:800;color:#9a7434;margin:0 0 10px">官網 No.00～No.16 遇見即解鎖；No.17 史奶姆、No.18 奶兔為新增成員，已直接解鎖。點已解鎖角色可重看專屬演出。</p><div class="grid">';
  Object.keys(CHARS).forEach(function(t){
   var c=CHARS[t],owned=S.unlockedChars.indexOf(t)>=0;
   var missing=t==="jumpfrog";
   html+='<button class="cell'+(owned?"":" locked")+'" data-char="'+t+'" '+(owned?"":"disabled")+'>'+
-   '<small>No.'+c.no+'</small><span class="big">'+(owned?(missing?"⚠️":"🐸"):"👤")+'</span><span>'+(owned?c.name:"？？？")+'</span>'+
+   '<small>No.'+c.no+(c.isNew?' · <b style="color:#e4572e">新增成員</b>':"")+'</small><span class="big">'+(owned?(missing?"⚠️":(t==="slime"?"🫧":(t==="rabbit"?"🐰":"🐸"))):"👤")+'</span><span>'+(owned?c.name:"？？？")+'</span>'+
    '<small>'+(owned?c.move+"<br>"+c.desc+(missing?"<br><b style=\"color:#c0392b\">模型缺漏：來源無此模型</b>":""):"尚未遇見")+'</small></button>';
  });
  html+='</div><div class="rowLine"><span>奶氏主題曲<small>原創合成音樂</small></span><button class="toggle on" id="extraMusicBtn">播放</button></div>'+CREDITS_HTML;
@@ -1843,14 +2014,14 @@ function openSettings(){
   else toast("存檔碼無效，請確認完整貼上");};
  document.getElementById("resetBtn").onclick=function(){
   S={coins:300,unlocked:1,cleared:{},stars:{},knives:[0],knife:0,extras:[],badges:[],misses:0,mouseTricks:0,
-   bestSpeed:null,bestSurvival:0,unlockedChars:["frog"],
+   bestSpeed:null,bestSurvival:0,unlockedChars:["frog","slime","rabbit"],
    settings:{music:.6,sfx:.9,muted:false,shake:true,assist:true,unlockAll:false}};
   buildKnife();goMenu();toast("進度已重置");};
 }
 function openSurvivalSetup(){
  var charOpts=Object.keys(CHARS).map(function(t){
   var owned=S.unlockedChars.indexOf(t)>=0;
-  return '<option value="'+t+'"'+(owned?"":" disabled")+'>No.'+CHARS[t].no+' '+CHARS[t].name+(t==="jumpfrog"?"（模型缺漏）":"")+(owned?"":"（遇見後解鎖）")+'</option>';}).join("");
+  return '<option value="'+t+'"'+(owned?"":" disabled")+'>No.'+CHARS[t].no+' '+CHARS[t].name+(t==="jumpfrog"?"（模型缺漏）":(CHARS[t].isNew?"（新增成員）":""))+(owned?"":"（遇見後解鎖）")+'</option>';}).join("");
  var persOpts=PERSONALITIES.map(function(p,i){return '<option value="'+i+'">'+p.name+' — '+p.desc+'</option>';}).join("");
  var html='<p style="font-weight:800;color:#9a7434;margin:4px 0 12px">選一位已解鎖的家族成員，在砧板上跳躍躲避自動下刀，活得越久分數越高。最佳存活：'+S.bestSurvival.toFixed(1)+' 秒。</p>'+
  '<div class="rowLine"><span>我扮演</span><select id="svChar">'+charOpts+'</select></div>'+
