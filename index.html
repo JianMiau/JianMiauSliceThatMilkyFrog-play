@@ -108,12 +108,38 @@ textarea{width:100%;min-height:64px;border:2px solid #d99a35;border-radius:12px;
   .btnCol{gap:6px;margin-top:8px}
   #rotateTip{display:none}
 }
+#modelLoading{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(35,22,6,.45);padding:16px}
+#modelLoading.on{display:flex}
+#modelLoadingCard{background:linear-gradient(180deg,#fff8e1,#ffe9bd);border:4px solid #d99a35;border-radius:22px;box-shadow:0 14px 40px rgba(0,0,0,.45);width:min(430px,94vw);padding:22px 20px;text-align:center;color:#6a4410}
+#modelSpinner{width:46px;height:46px;margin:0 auto 12px;border-radius:50%;border:6px solid #f3d9a4;border-top-color:#f5a623;animation:modelSpin .8s linear infinite}
+@keyframes modelSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#modelSpinner{animation:none}}
+#modelLoadingTitle{font-size:20px;font-weight:900;margin-bottom:6px}
+#modelLoadingText{font-size:14px;font-weight:700;color:#9a7434;line-height:1.5;word-break:break-word}
+#modelProgressTrack{height:12px;background:#f3d9a4;border-radius:999px;overflow:hidden;margin:14px 0 4px}
+#modelProgressFill{height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#ff8a3d);transition:width .2s}
+#modelLoadingBtns{display:none;gap:9px;margin-top:14px}
+#modelLoadingBtns.on{display:flex}
+#modelLoadingBtns button{flex:1;border-radius:14px;padding:11px 8px;font-size:16px;font-weight:900;background:linear-gradient(180deg,#ffe27a,#f5a623);color:#5c3403;border:3px solid #fff3d0;box-shadow:0 4px 0 #9c5a04}
+#modelLoadingBtns button.alt{background:rgba(255,248,225,.95);color:#6a4410;border-color:#d99a35;box-shadow:0 4px 0 rgba(122,66,0,.6)}
+.credits{font-size:13px;font-weight:700;color:#9a7434;line-height:1.65;text-align:left;background:#fffdf4;border:2px dashed #e8c47c;border-radius:14px;padding:10px 14px;margin:14px 0 4px}
+.credits a{color:#b06f08}
 #errorBox{position:fixed;left:10px;right:10px;top:70px;z-index:99;display:none;background:#7a1408;color:#fff;border-radius:14px;padding:12px 16px;font-weight:800;font-size:14px}
 </style>
 </head>
 <body>
 <div id="game"></div>
 <div id="errorBox"></div>
+<div id="modelLoading" role="status" aria-live="polite"><div id="modelLoadingCard">
+  <div id="modelSpinner"></div>
+  <div id="modelLoadingTitle">載入角色模型…</div>
+  <div id="modelLoadingText">準備中</div>
+  <div id="modelProgressTrack"><div id="modelProgressFill"></div></div>
+  <div id="modelLoadingBtns">
+    <button id="modelRetryBtn">↻ 重試載入</button>
+    <button id="modelHomeBtn" class="alt">回首頁</button>
+  </div>
+</div></div>
 
 <div id="hud">
   <div class="hudBox" id="hudLeft">第 1 關<small>奶蛙</small></div>
@@ -155,7 +181,7 @@ textarea{width:100%;min-height:64px;border:2px solid #d99a35;border-radius:12px;
       <button id="badgesBtn">徽章</button>
     </div>
   </div>
-  <div id="ver">v1.2.0</div>
+  <div id="ver">v1.3.0</div>
 </div>
 
 <div class="panel" id="panel"><div class="card">
@@ -169,24 +195,24 @@ window.addEventListener("error",function(e){var b=document.getElementById("error
 </script>
 <script>
 /* ================= 資料 ================= */
-var VERSION="1.2.0";
+var VERSION="1.3.0";
 var CHARS={
- frog:{no:"00",name:"奶蛙",color:0xffd23f,belly:0xf7e3b0,scale:1,radius:.78,move:"單跳＋捧腹狂笑",desc:"黃色梨形大肚、米白肚皮、綠眼睛、一字嘴，常捧腹狂笑。"},
+ frog:{no:"00",name:"奶蛙",color:0xf9c53a,belly:0xf7e3b0,scale:1,radius:.78,move:"單跳＋捧腹狂笑",desc:"黃色梨形大肚、米白肚皮、綠眼睛、一字嘴，常捧腹狂笑。"},
  smallfrog:{no:"01",name:"小奶蛙",color:0xffe066,belly:0xfff3d0,scale:.72,radius:.58,move:"二段彈跳",desc:"星星手小圓團，大眼睛張嘴笑，落地再彈一次。"},
  egg:{no:"02",name:"奶蛋",color:0xf7dc9a,belly:0xfff3d0,scale:.95,radius:.68,move:"滾動＋假停頓",desc:"光滑蛋形、綠眼睛、沒有手腳，靠滾動騙刀。"},
  mouse:{no:"03",name:"奶鼠",color:0xffd94d,belly:0xfff3d0,scale:.9,radius:.64,move:"翻肚裝死",desc:"大圓耳、長尾巴，翻肚裝死後突然彈起。"},
  powder:{no:"04",name:"奶粉",color:0xff9ec4,belly:0xffe3ec,scale:.95,radius:.68,move:"粉色快速折返",desc:"粉紅梨形身、雙手叉腰，綜合前四關技巧又快又會折返。"},
- dog:{no:"05",name:"奶狗",color:0xffcf4d,belly:0xfff3d0,scale:.95,radius:.72,move:"四足橫向扭動",desc:"垂耳四足、張嘴大笑，橫向扭動逃跑，看影子！"},
+ dog:{no:"05",name:"奶狗",color:0xf7bd3a,belly:0xfff3d0,scale:.95,radius:.72,move:"四足橫向扭動",desc:"垂耳四足、張嘴大笑，橫向扭動逃跑，看影子！"},
  bean:{no:"06",name:"奶豆",color:0xffe14d,belly:0xfff3d0,scale:.78,radius:.6,move:"快速連跳飄移",desc:"寬圓小豆身、大眼睛小腳，連跳落點飄移。"},
  poop:{no:"07",name:"奶屎",color:0xf2c14e,belly:0xffe9a8,scale:.92,radius:.68,move:"攤平黏住再彈起",desc:"奶黃捲捲塔、捲尖小臉，落地攤平黏住再彈起，搞笑不噁心。"},
  dounai:{no:"08",name:"豆奶",color:0xffe9a8,belly:0xffffff,scale:.9,radius:.62,move:"捧碗晃動噴奶假動作",desc:"棕色鮑伯頭、捧著一碗奶，落地晃動還會噴奶假動作。"},
- chicken:{no:"09",name:"奶雞",color:0xffd23f,belly:0xfff3d0,scale:.95,radius:.68,move:"啄地＋拍翅滯空",desc:"紅雞冠、大尾羽，啄地打節奏，拍翅短暫滯空。"},
+ chicken:{no:"09",name:"奶雞",color:0xf7bd3a,belly:0xfff3d0,scale:.95,radius:.68,move:"啄地＋拍翅滯空",desc:"紅雞冠、大尾羽，啄地打節奏，拍翅短暫滯空。"},
  sigma:{no:"10",name:"奶格瑪",color:0xf5b921,belly:0xf7e3b0,scale:1.05,radius:.76,move:"冷靜擺姿＋瞬移折返",desc:"肌肉壯漢、雙臂交叉、腹肌分明，冷靜擺姿突然折返。"},
- cat:{no:"11",name:"奶貓",color:0xffd98a,belly:0xfff3d0,scale:.92,radius:.68,move:"落地炸毛",desc:"貓耳圓團坐姿，落地膨脹炸毛，要等完全落地。"},
- fish:{no:"12",name:"奶魚",color:0xffc93f,belly:0xf7e3b0,scale:.95,radius:.64,move:"直立斜滑翻面",desc:"直立魚身、魚鰭與尾鰭，斜向滑行與翻面。"},
+ cat:{no:"11",name:"奶貓",color:0xfbe08a,belly:0xfff3d0,scale:.92,radius:.68,move:"落地炸毛",desc:"貓耳圓團坐姿，落地膨脹炸毛，要等完全落地。"},
+ fish:{no:"12",name:"奶魚",color:0xf7bd3a,belly:0xf7e3b0,scale:.95,radius:.64,move:"直立斜滑翻面",desc:"直立魚身、魚鰭與尾鰭，斜向滑行與翻面。"},
  bigear:{no:"13",name:"大耳奶兜",color:0xfff6ec,belly:0xf7e3d0,scale:1,radius:.72,move:"大垂耳遮判定",desc:"白圓身、長垂耳粉耳尖，瞄身體不要瞄耳朵。"},
  god:{no:"14",name:"奶神",color:0xffc93f,belly:0xf7e3b0,scale:1,radius:.7,move:"漂浮假落地",desc:"金光加身、閉眼漂浮，假落地騙刀，神聖演出。"},
- angel:{no:"15",name:"奶天使",color:0xffcf4d,belly:0xf7e3b0,scale:.95,radius:.66,move:"翅膀漂浮假落地",desc:"白翅膀、舉手招呼，漂浮假落地。"},
+ angel:{no:"15",name:"奶天使",color:0xf7bd3a,belly:0xf7e3b0,scale:.95,radius:.66,move:"翅膀漂浮假落地",desc:"白翅膀、舉手招呼，漂浮假落地。"},
  jumpfrog:{no:"16",name:"奶跳蛙",color:0xf7e3b0,belly:0xffffff,scale:.85,radius:.66,move:"高跳連跳",desc:"奶白圓頂身、超大綠眼睛小腳，高跳連跳。"}
 };
 var LEVELS=[
@@ -297,19 +323,19 @@ function canvasTex(w,h,draw){var c=document.createElement("canvas");c.width=w;c.
  var t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
 function mat(color,rough,metal){return new THREE.MeshStandardMaterial({color:color,roughness:rough==null?.65:rough,metalness:metal||0});}
 function mesh(geo,material,x,y,z){var m=new THREE.Mesh(geo,material);m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;return m;}
-function sph(r,color,sx,sy,sz){var m=mesh(new THREE.SphereGeometry(r,22,16),mat(color,.55));m.scale.set(sx||1,sy||1,sz||1);return m;}
+function sph(r,color,sx,sy,sz){var m=mesh(new THREE.SphereGeometry(r,26,18),mat(color,.8));m.scale.set(sx||1,sy||1,sz||1);return m;}
 function initThree(){
  renderer=new THREE.WebGLRenderer({antialias:true});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
- renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.localClippingEnabled=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  document.getElementById("game").appendChild(renderer.domElement);
  scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd8ef);scene.fog=new THREE.Fog(0x9fd8ef,18,34);
  camera=new THREE.PerspectiveCamera(46,1,.1,60);
  timer=new THREE.Timer();timer.connect(document);
  scene.add(new THREE.HemisphereLight(0xfff6dd,0x5b8db8,.95));
  var sun=new THREE.DirectionalLight(0xfff1cf,2.2);sun.position.set(5,9,6);sun.castShadow=true;
- sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-8;sun.shadow.camera.right=8;sun.shadow.camera.top=8;sun.shadow.camera.bottom=-8;
+ sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-8;sun.shadow.camera.right=8;sun.shadow.camera.top=8;sun.shadow.camera.bottom=-8;
  scene.add(sun);
  var fill=new THREE.DirectionalLight(0xbfe3ff,.55);fill.position.set(-6,4,5);scene.add(fill);
  buildKitchen();buildKnife();resize();window.addEventListener("resize",resize);
@@ -420,213 +446,230 @@ function buildKnife(){
  knifeGroup.rotation.set(0,-.5,0);
  scene.add(knifeGroup);
 }
-/* ================= 角色工廠（原創程序化造型） ================= */
-function limb(r,len,color){var m=mesh(new THREE.CapsuleGeometry(r,len,4,10),mat(color,.6));return m;}
-function eyeBall(r,iris){var g=new THREE.Group();var w=sph(r,0xffffff);g.add(w);
- var p=sph(r*.48,iris||0x2b2b2b);p.position.set(0,0,r*.78);g.add(p);
- var hi=sph(r*.18,0xffffff);hi.position.set(r*.25,r*.3,r*1.05);g.add(hi);g.userData.pupil=p;return g;}
-function mouthArc(r,color){var m=mesh(new THREE.TorusGeometry(r,r*.16,8,20,Math.PI),mat(color||0x7a4200,.6));
- m.rotation.z=Math.PI;return m;}
-function blush(x,y,z){var b=mesh(new THREE.CircleGeometry(.11,16),new THREE.MeshBasicMaterial({color:0xff9eb5,transparent:true,opacity:.75}),x,y,z);return b;}
+/* ================= 角色模型（GLB 直接套用） =================
+   13 位（奶蛙～奶魚）來自 sheepbooy/naiwa-models 的 models/preview 輕量 GLB，
+   CC BY-NC 4.0；大耳奶兜、奶神、奶天使來自 NaiwaHub。
+   奶跳蛙（No.16）兩個來源皆無此模型（NaiwaHub「奶蹦」為松鼠造型，非奶跳蛙），
+   暫以明確標示的「模型缺漏」標示牌呈現，不以其他模型冒充。
+   檔案經量化壓縮（位置 int16／法線 int8／UV uint16）、貼圖縮至 1024 JPEG，
+   大耳奶兜另減面（68.7k→44.9k 面）；材質改為受光 PBR 以配合場景光影。
+   載入策略：主畫面與關卡按需載入並快取 clone，第 15 關分波背景預載，
+   載入失敗顯示明確錯誤與重試，不退回舊程序化模型。 */
+var MODEL_SRC={
+ frog:"assets/models/frog.glb.b64",smallfrog:"assets/models/smallfrog.glb.b64",
+ egg:"assets/models/egg.glb.b64",mouse:"assets/models/mouse.glb.b64",
+ powder:"assets/models/powder.glb.b64",dog:"assets/models/dog.glb.b64",
+ bean:"assets/models/bean.glb.b64",poop:"assets/models/poop.glb.b64",
+ dounai:"assets/models/dounai.glb.b64",chicken:"assets/models/chicken.glb.b64",
+ sigma:"assets/models/sigma.glb.b64",cat:"assets/models/cat.glb.b64",
+ fish:"assets/models/fish.glb.b64",bigear:"assets/models/bigear.glb.b64",
+ god:"assets/models/god.glb.b64",angel:"assets/models/angel.glb.b64",
+ jumpfrog:null
+};
+/* 個別微調：h=高度倍率（基準高 1.9），yaw=面向修正 */
+var MODEL_TUNE={
+ frog:{h:1.04},powder:{h:1.06},sigma:{h:.94},bean:{h:.96},
+ dounai:{h:1.16,yaw:-.3},fish:{h:1.04,yaw:.3},angel:{h:1.38,yaw:-.35}
+};
+var MODEL_CACHE={};
+var gltfLoader=null;
+var modelRetryFn=null;
+function clay(color,rough){
+ return new THREE.MeshStandardMaterial({color:color,roughness:rough==null?.85:rough,metalness:0});
+}
+function blob(r,color,sx,sy,sz,rough){var m=mesh(new THREE.SphereGeometry(r,24,18),clay(color,rough));
+ m.scale.set(sx||1,sy||1,sz||1);return m;}
 function makeHat(kind){
  var g=new THREE.Group();
- if(kind==="chef"){var band=mesh(new THREE.CylinderGeometry(.42,.44,.3,20),mat(0xffffff,.6),0,.12,0);g.add(band);
-  [[0,.48,0,.42],[-.28,.38,0,.3],[.28,.38,0,.3],[0,.4,.24,.3]].forEach(function(p){var s=sph(p[3],0xffffff);s.position.set(p[0],p[1],p[2]);g.add(s);});}
+ if(kind==="chef"){var band=mesh(new THREE.CylinderGeometry(.42,.44,.3,20),clay(0xffffff,.8),0,.12,0);g.add(band);
+  [[0,.48,0,.42],[-.28,.38,0,.3],[.28,.38,0,.3],[0,.4,.24,.3]].forEach(function(p){var s=blob(p[3],0xffffff);s.position.set(p[0],p[1],p[2]);g.add(s);});}
  else if(kind==="crown"){var base=mesh(new THREE.CylinderGeometry(.4,.44,.3,8),mat(0xffc400,.3,.7),0,.14,0);g.add(base);
   for(var i=0;i<6;i++){var a=i/6*Math.PI*2;var spike=mesh(new THREE.ConeGeometry(.11,.34,6),mat(0xffc400,.3,.7),Math.cos(a)*.36,.44,Math.sin(a)*.36);g.add(spike);}
-  var gem=sph(.1,0xe63946);gem.position.set(0,.16,.43);g.add(gem);}
- else{var brim=mesh(new THREE.CylinderGeometry(.58,.58,.06,24),mat(0x333333,.6),0,.03,0);g.add(brim);
-  var top=mesh(new THREE.CylinderGeometry(.36,.38,.55,24),mat(0x444444,.6),0,.32,0);g.add(top);
-  var band2=mesh(new THREE.CylinderGeometry(.39,.39,.14,24),mat(0xe63946,.6),0,.12,0);g.add(band2);}
+  var gem=blob(.1,0xe63946);gem.position.set(0,.16,.43);g.add(gem);}
+ else{var brim=mesh(new THREE.CylinderGeometry(.58,.58,.06,24),clay(0x333333,.8),0,.03,0);g.add(brim);
+  var top=mesh(new THREE.CylinderGeometry(.36,.38,.55,24),clay(0x444444,.8),0,.32,0);g.add(top);
+  var band2=mesh(new THREE.CylinderGeometry(.39,.39,.14,24),clay(0xe63946,.8),0,.12,0);g.add(band2);}
+ return g;
+}
+function modelReady(type){
+ return type==="jumpfrog"||!!(MODEL_CACHE[type]&&MODEL_CACHE[type].status==="ready");
+}
+function normalizeModel(type,obj){
+ var tune=MODEL_TUNE[type]||{};
+ var box=new THREE.Box3().setFromObject(obj);
+ var size=box.getSize(new THREE.Vector3());
+ var center=box.getCenter(new THREE.Vector3());
+ var height=1.9*(tune.h||1);
+ var s=height/Math.max(.001,size.y);
+ var offset=new THREE.Group();
+ offset.scale.setScalar(s);
+ offset.position.set(-center.x*s,-box.min.y*s,-center.z*s);
+ offset.add(obj);
+ var wrap=new THREE.Group();
+ wrap.rotation.y=tune.yaw||0;
+ wrap.add(offset);
+ obj.traverse(function(o){
+  if(o.isMesh){
+   o.castShadow=true;o.receiveShadow=true;
+   if(o.material){o.material.side=THREE.FrontSide;}
+  }
+ });
+ return{template:wrap,height:height,width:size.x*s,depth:size.z*s};
+}
+function loadModel(type,force){
+ if(type==="jumpfrog")return Promise.resolve(null);
+ var entry=MODEL_CACHE[type];
+ if(entry&&entry.status==="ready")return Promise.resolve(entry);
+ if(entry&&entry.status==="loading")return entry.promise;
+ if(entry&&entry.status==="error"&&!force)return Promise.reject(entry.error);
+ if(!gltfLoader)gltfLoader=new THREE.GLTFLoader();
+ entry={status:"loading",template:null,height:1.9,error:null,promise:null};
+ MODEL_CACHE[type]=entry;
+ entry.promise=new Promise(function(resolve,reject){
+  fetch(MODEL_SRC[type]).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();}).then(function(b64){
+   var bin=atob(b64.trim()),bytes=new Uint8Array(bin.length);
+   for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+   gltfLoader.parse(bytes.buffer,"",function(gltf){
+   try{
+    var norm=normalizeModel(type,gltf.scene);
+    entry.template=norm.template;entry.height=norm.height;
+    entry.width=norm.width;entry.depth=norm.depth;
+    entry.status="ready";resolve(entry);
+   }catch(err){
+    entry.status="error";entry.error=err;reject(err);
+   }
+   },function(err){
+    entry.status="error";
+    entry.error=new Error("「"+CHARS[type].name+"」模型載入失敗（"+MODEL_SRC[type]+"）");
+    reject(entry.error);
+   });
+  }).catch(function(err){
+   entry.status="error";
+   entry.error=new Error("「"+CHARS[type].name+"」模型載入失敗（"+MODEL_SRC[type]+"）");
+   reject(entry.error);
+  });
+ });
+ return entry.promise;
+}
+function showModelLoading(text,frac){
+ var box=document.getElementById("modelLoading");
+ box.className="on";
+ document.getElementById("modelSpinner").style.display="block";
+ document.getElementById("modelLoadingTitle").textContent="載入角色模型…";
+ document.getElementById("modelLoadingText").textContent=text||"準備中";
+ document.getElementById("modelProgressTrack").style.display="block";
+ document.getElementById("modelProgressFill").style.width=Math.round(clamp(frac||0,0,1)*100)+"%";
+ document.getElementById("modelLoadingBtns").className="";
+}
+function hideModelLoading(){
+ document.getElementById("modelLoading").className="";
+}
+function showModelError(err,retryFn){
+ var box=document.getElementById("modelLoading");
+ box.className="on";
+ document.getElementById("modelSpinner").style.display="none";
+ document.getElementById("modelLoadingTitle").textContent="⚠️ 模型載入失敗";
+ document.getElementById("modelLoadingText").textContent=
+  (err&&err.message?err.message:"未知錯誤")+"。請確認網路後重試，遊戲不會改用舊模型。";
+ document.getElementById("modelProgressTrack").style.display="none";
+ document.getElementById("modelLoadingBtns").className="on";
+ modelRetryFn=retryFn||null;
+}
+/* 按需載入一組模型，顯示進度；全部就緒才 resolve */
+function ensureModels(types,retryFn){
+ var need=[];
+ types.forEach(function(t){if(t!=="jumpfrog"&&need.indexOf(t)<0)need.push(t);});
+ var pending=need.filter(function(t){return !modelReady(t);});
+ if(!pending.length)return Promise.resolve();
+ var done=need.length-pending.length;
+ showModelLoading("準備載入 "+pending.map(function(t){return CHARS[t].name;}).join("、"),
+  need.length?done/need.length:1);
+ var chain=Promise.resolve();
+ pending.forEach(function(t){
+  chain=chain.then(function(){
+   showModelLoading("載入「"+CHARS[t].name+"」模型…（"+(done+1)+" / "+need.length+"）",
+    need.length?done/need.length:0);
+   return loadModel(t,true).then(function(){
+    done++;
+    showModelLoading("「"+CHARS[t].name+"」載入完成（"+done+" / "+need.length+"）",
+     need.length?done/need.length:1);
+   });
+  });
+ });
+ return chain.then(function(){hideModelLoading();},function(err){
+  showModelError(err,retryFn||function(){return ensureModels(types,retryFn);});
+  throw err;
+ });
+}
+/* 背景逐一預載，不顯示載入畫面，失敗留待正式需要時重試 */
+var preloadQueue=[],preloadBusy=false;
+function queuePreload(types){
+ types.forEach(function(t){
+  if(t!=="jumpfrog"&&!modelReady(t)&&preloadQueue.indexOf(t)<0)preloadQueue.push(t);
+ });
+ pumpPreload();
+}
+function pumpPreload(){
+ if(preloadBusy||!preloadQueue.length)return;
+ var t=preloadQueue.shift();
+ if(modelReady(t)){pumpPreload();return;}
+ preloadBusy=true;
+ loadModel(t,true).then(function(){
+  preloadBusy=false;pumpPreload();
+ },function(){
+  preloadBusy=false;pumpPreload();
+ });
+}
+function makeMissingSign(){
+ var g=new THREE.Group();
+ var board=mesh(new THREE.BoxGeometry(1.3,1.6,.16),clay(0xfff3d0,.7),0,.95,0);
+ g.add(board);
+ var tex=canvasTex(256,320,function(c){
+  c.fillStyle="#fff8e1";c.fillRect(0,0,256,320);
+  c.strokeStyle="#f5a623";c.lineWidth=12;c.strokeRect(10,10,236,300);
+  c.fillStyle="#b06f08";c.textAlign="center";
+  c.font="900 34px sans-serif";c.fillText("No.16",128,58);
+  c.font="900 44px sans-serif";c.fillText("奶跳蛙",128,112);
+  c.font="900 110px sans-serif";c.fillStyle="#f5a623";c.fillText("?",128,228);
+  c.font="900 36px sans-serif";c.fillStyle="#c0392b";c.fillText("模型缺漏",128,282);
+ });
+ var face=new THREE.Mesh(new THREE.PlaneGeometry(1.22,1.52),
+  new THREE.MeshStandardMaterial({map:tex,roughness:.7}));
+ face.position.set(0,.95,.085);g.add(face);
+ [-.42,.42].forEach(function(x){
+  var foot=blob(.17,0xd99a35,1.15,.5,1.5,.8);foot.position.set(x,.08,.12);g.add(foot);
+ });
  return g;
 }
 function makeCharacter(type){
  var def=CHARS[type],g=new THREE.Group();
- var R={group:g,type:type,eyes:[],arms:[],legs:[],ears:[],tail:null,mouth:null,body:null,belly:null,hat:null,extra:{wings:[]}};
- var C=def.color,B=def.belly,DARK=0x6b5a2a;
- function addEye(x,y,z,r,iris){var e=eyeBall(r,iris||0x3d9970);e.position.set(x,y,z);g.add(e);R.eyes.push(e);return e;}
- function addArm(x,y,z,rz,color,r,len){var a=limb(r||.09,len||.34,color||C);a.position.set(x,y,z);a.rotation.z=rz;g.add(a);R.arms.push(a);
-  var hand=sph((r||.09)*1.25,color||C);hand.position.set(0,-((len||.34)/2+.14),0);a.add(hand);return a;}
- function addLeg(x,y,z,color){var l=limb(.1,.3,color||C);l.position.set(x,y,z);g.add(l);R.legs.push(l);
-  var foot=sph(.15,color||C,1.15,.5,1.6);foot.position.set(0,-.3,.08);l.add(foot);return l;}
- function face(y,z,gap,r,iris,mouthR){
-  addEye(-gap,y,z,r,iris);addEye(gap,y,z,r,iris);
-  R.mouth=mouthArc(mouthR||.14);R.mouth.position.set(0,y-.18,z+.03);g.add(R.mouth);
-  g.add(blush(-gap-.26,y-.16,z+.02));g.add(blush(gap+.26,y-.16,z+.02));
- }
- function pearBody(bodyColor,bellyColor,h){
-  R.body=sph(.72,bodyColor,.95,h||1.22,.88);R.body.position.y=.86;g.add(R.body);
-  R.belly=sph(.54,bellyColor,.84,1.08,.55);R.belly.position.set(0,.74,.42);g.add(R.belly);
- }
- function wing(side,color){
-  var w=new THREE.Group();w.position.set(side*.55,1.15,-.3);
-  for(var i=0;i<4;i++){var f=sph(.34-i*.045,color||0xffffff,1.7-i*.22,.34,.16);
-   f.position.set(side*(.32+i*.16),.16-i*.17,-.02*i);f.rotation.z=side*(.55-i*.24);w.add(f);}
-  g.add(w);R.extra.wings.push(w);return w;
- }
- if(type==="frog"||type==="powder"||type==="god"){
-  pearBody(C,B,1.28);
-  addEye(-.34,1.62,.42,.17);addEye(.34,1.62,.42,.17);
-  R.mouth=mesh(new THREE.BoxGeometry(.4,.05,.04),mat(0x7a4200,.6),0,1.38,.66);g.add(R.mouth);
-  g.add(blush(-.5,1.24,.52));g.add(blush(.5,1.24,.52));
-  if(type==="powder"){addArm(-.7,1.0,.1,1.15);addArm(.7,1.0,.1,-1.15);} /* 叉腰 */
-  else{addArm(-.62,.98,.34,.55,DARK);addArm(.62,.98,.34,-.55,DARK);}   /* 捧腹 */
-  addLeg(-.34,.32,.05,DARK);addLeg(.34,.32,.05,DARK);
-  if(type==="god"){
-   R.body.material=new THREE.MeshStandardMaterial({color:C,roughness:.35,emissive:0xcc8800,emissiveIntensity:.38});
-   var halo=mesh(new THREE.TorusGeometry(.42,.055,10,32),new THREE.MeshBasicMaterial({color:0xffe27a}),0,2.05,0);
-   halo.rotation.x=Math.PI/2.25;g.add(halo);R.extra.halo=halo;
-   R.eyes.forEach(function(e){e.visible=false;});
-   [-.3,.3].forEach(function(x){var lid=mouthArc(.13,0x7a4200);lid.position.set(x,1.6,.6);lid.rotation.z=0;g.add(lid);});
-   R.arms.forEach(function(a,i){a.rotation.z=(i?-1:1)*1.7;});
-  }
- }else if(type==="smallfrog"){
-  R.body=sph(.62,C,1.05,1.05,.9);R.body.position.y=.78;g.add(R.body);
-  face(1.02,.54,.27,.19,0x2b2b2b,.2);
-  var open=sph(.17,0x8a3b12,1.1,.8,.4);open.position.set(0,.72,.56);g.add(open);
-  addArm(-.62,.85,.1,1.25);addArm(.62,.95,.1,-1.9);
-  addLeg(-.3,.3,.05);var up=addLeg(.42,.55,.1);up.rotation.z=-.9;
- }else if(type==="egg"){
-  var pts=[];for(var i=0;i<=20;i++){var t=i/20,a=t*Math.PI;pts.push(new THREE.Vector2(Math.sin(a)*(.64-.16*t),t*1.6));}
-  R.body=mesh(new THREE.LatheGeometry(pts,30),mat(C,.42));g.add(R.body);
-  addEye(-.24,1.08,.5,.14);addEye(.24,1.08,.5,.14);
-  R.mouth=mouthArc(.11);R.mouth.position.set(0,.92,.56);g.add(R.mouth);
-  g.add(blush(-.42,.9,.42));g.add(blush(.42,.9,.42));
- }else if(type==="mouse"){
-  pearBody(C,B,1.12);
-  [-.46,.46].forEach(function(x){var ear=sph(.32,C,1,1,.3);ear.position.set(x,1.52,-.02);g.add(ear);R.ears.push(ear);
-   var inner=sph(.2,0xffe3a3,1,1,.18);inner.position.set(x,1.52,.09);g.add(inner);});
-  face(1.14,.56,.24,.14);
-  addArm(-.66,1.05,.12,2.4);addArm(.66,.92,.12,-1.1);
-  addLeg(-.3,.28,.05);addLeg(.3,.28,.05);
-  var tc=new THREE.CatmullRomCurve3([new THREE.Vector3(0,.35,-.5),new THREE.Vector3(.55,.12,-.95),new THREE.Vector3(1.05,.42,-.8)]);
-  R.tail=mesh(new THREE.TubeGeometry(tc,18,.04,8),mat(0xf2c14e,.6));g.add(R.tail);
- }else if(type==="dog"){
-  R.body=sph(.62,C,1.45,.92,.9);R.body.position.y=.68;g.add(R.body);
-  R.belly=sph(.45,B,1.3,.68,.62);R.belly.position.set(0,.5,.3);g.add(R.belly);
-  var head=sph(.47,C);head.position.set(.84,.98,.08);g.add(head);R.extra.head=head;
-  var snout=sph(.27,B,1.1,.78,.88);snout.position.set(1.2,.84,.14);g.add(snout);
-  var openM=sph(.2,0x6e1f1f,.9,.85,.7);openM.position.set(1.3,.66,.2);g.add(openM);
-  var tongue=sph(.12,0xff8fab,1,.5,.8);tongue.position.set(1.34,.58,.22);g.add(tongue);
-  var dnose=sph(.1,0x333333);dnose.position.set(1.45,.94,.16);g.add(dnose);
-  addEye(.8,1.18,.48,.12,0x2b2b2b);addEye(1.1,1.18,.42,.12,0x2b2b2b);
-  [-.2,.32].forEach(function(z){var ear=sph(.21,0xa9742f,.55,1.4,.95);ear.position.set(.64,.96,z);ear.rotation.x=z<0?.35:-.35;g.add(ear);R.ears.push(ear);});
-  [[-.55,.32],[.5,.32],[-.55,-.32],[.5,-.32]].forEach(function(p){var l=limb(.11,.34,C);l.position.set(p[0],.3,p[1]);g.add(l);R.legs.push(l);
-   var f=sph(.14,DARK,1.3,.5,1.1);f.position.set(.05,-.3,0);l.add(f);});
-  R.tail=limb(.08,.42,C);R.tail.position.set(-.95,.92,0);R.tail.rotation.z=1.25;g.add(R.tail);
- }else if(type==="bean"){
-  R.body=sph(.66,C,1.18,.95,.92);R.body.position.y=.72;g.add(R.body);
-  R.belly=sph(.42,B,1,.75,.5);R.belly.position.set(0,.55,.48);g.add(R.belly);
-  addEye(-.3,.92,.56,.19,0x2b2b2b);addEye(.3,.92,.56,.19,0x2b2b2b);
-  R.mouth=mouthArc(.13);R.mouth.position.set(0,.68,.62);g.add(R.mouth);
-  g.add(blush(-.55,.7,.45));g.add(blush(.55,.7,.45));
-  addArm(-.74,.72,.1,1.1);addArm(.74,.72,.1,-1.1);
-  [-.32,.32].forEach(function(x){var f=sph(.15,C,1.1,.5,1.5);f.position.set(x,.09,.12);g.add(f);R.legs.push(f);});
- }else if(type==="poop"){
-  var coils=[[.78,.3],[.62,.72],[.45,1.08],[.28,1.38]];
-  coils.forEach(function(c,i){var ring=mesh(new THREE.TorusGeometry(c[0]-.24,.27-i*.03,14,30),mat(C,.5),0,c[1],0);
-   ring.rotation.x=Math.PI/2;g.add(ring);if(i===0)R.body=ring;});
-  var tip=mesh(new THREE.ConeGeometry(.2,.5,16),mat(C,.5),.1,1.72,0);tip.rotation.z=-.45;g.add(tip);
-  addEye(-.18,1.42,.34,.12);addEye(.2,1.42,.34,.12);
-  R.mouth=mouthArc(.11);R.mouth.position.set(0,1.26,.4);g.add(R.mouth);
-  g.add(blush(-.34,1.24,.3));g.add(blush(.36,1.24,.3));
- }else if(type==="dounai"){
-  R.body=sph(.5,C,.9,1.05,.82);R.body.position.y=.55;g.add(R.body);
-  var headD=sph(.48,0xffe0bd);headD.position.set(0,1.42,.05);g.add(headD);
-  var hair=sph(.53,0x5b3a29,1.02,1.05,.95);hair.position.set(0,1.52,-.1);g.add(hair);
-  var fringe=sph(.48,0x5b3a29,1,.55,.9);fringe.position.set(0,1.72,.14);g.add(fringe);
-  [-.48,.48].forEach(function(x){var side=sph(.2,0x5b3a29,.7,1.6,.8);side.position.set(x,1.25,0);g.add(side);});
-  addEye(-.19,1.44,.5,.11,0x4a2c17);addEye(.19,1.44,.5,.11,0x4a2c17);
-  R.mouth=mouthArc(.1,0xc25e7a);R.mouth.position.set(0,1.28,.52);g.add(R.mouth);
-  g.add(blush(-.34,1.3,.44));g.add(blush(.34,1.3,.44));
-  addArm(-.48,.72,.3,.7);addArm(.48,.72,.3,-.7);
-  var bowlG=new THREE.Group();bowlG.position.set(0,.62,.62);
-  var bowlM=mesh(new THREE.CylinderGeometry(.42,.24,.3,24),mat(0xb9c4cc,.3,.7));bowlG.add(bowlM);
-  var milkM=mesh(new THREE.CylinderGeometry(.37,.37,.05,24),mat(0xffffff,.25),0,.15,0);bowlG.add(milkM);
-  g.add(bowlG);R.extra.bowl=bowlG;
-  addLeg(-.24,.24,.02);addLeg(.24,.24,.02);
- }else if(type==="chicken"){
-  R.body=sph(.64,C,1,1.08,.92);R.body.position.y=.78;g.add(R.body);
-  R.belly=sph(.45,B,.85,1,.55);R.belly.position.set(0,.68,.42);g.add(R.belly);
-  [-.16,0,.16].forEach(function(x,i){var comb=sph(.16-i%2*.03,0xe63946,.8,1.25,.55);comb.position.set(x,1.58+((i===1)?.1:0),.05);g.add(comb);});
-  addEye(-.26,1.18,.52,.14);addEye(.26,1.18,.52,.14);
-  var beak=mesh(new THREE.ConeGeometry(.13,.3,10),mat(0xf28c28,.55),0,1.0,.62);beak.rotation.x=Math.PI/2;g.add(beak);R.mouth=beak;
-  g.add(blush(-.46,1.0,.45));g.add(blush(.46,1.0,.45));
-  [-1,1].forEach(function(sd){var w=sph(.4,0xf2a93b,.45,1.05,.85);w.position.set(sd*.62,.82,-.05);w.rotation.z=sd*.35;g.add(w);R.extra.wings.push(w);R.arms.push(w);});
-  for(var fi=0;fi<5;fi++){var feather=sph(.34,0xf2a93b,.5,1.7,.24);
-   feather.position.set(-.55+fi*.16,1.25,-.5);feather.rotation.z=.75-fi*.34;g.add(feather);}
-  [-.26,.26].forEach(function(x){var l=limb(.05,.24,0xf28c28);l.position.set(x,.18,.08);g.add(l);R.legs.push(l);
-   var f=sph(.13,0xf28c28,1.2,.4,1.5);f.position.set(0,-.2,.06);l.add(f);});
- }else if(type==="sigma"){
-  R.body=sph(.66,C,1.08,1.18,.85);R.body.position.y=.92;g.add(R.body);
-  var abs=sph(.44,B,.85,1.05,.45);abs.position.set(0,.78,.46);g.add(abs);R.belly=abs;
-  [-.18,.18].forEach(function(x){[.55,.82,1.08].forEach(function(y){var cell=sph(.13,0xe8cf9a,1,.8,.35);cell.position.set(x,y,.66);g.add(cell);});});
-  var headS=sph(.42,C,.92,1.05,.88);headS.position.set(0,1.78,.05);g.add(headS);
-  addEye(-.2,1.86,.4,.13);addEye(.2,1.86,.4,.13);
-  R.mouth=mesh(new THREE.BoxGeometry(.3,.045,.04),mat(0x7a4200,.6),0,1.62,.44);g.add(R.mouth);
-  var armL=addArm(-.55,1.12,.42,1.35,C,.2,.5);var armR=addArm(.55,1.28,.46,-1.35,C,.2,.5);
-  [-.72,.72].forEach(function(x){var delt=sph(.3,C);delt.position.set(x,1.42,.05);g.add(delt);});
-  addLeg(-.32,.32,.02);addLeg(.32,.32,.02);
- }else if(type==="cat"){
-  R.body=sph(.68,C,1.05,.98,.95);R.body.position.y=.68;g.add(R.body);
-  R.belly=sph(.42,B,.9,.85,.5);R.belly.position.set(0,.55,.5);g.add(R.belly);
-  [-.38,.38].forEach(function(x){var ear=mesh(new THREE.ConeGeometry(.25,.52,4),mat(C,.6),x,1.42,0);ear.rotation.y=Math.PI/4;g.add(ear);R.ears.push(ear);
-   var inner=mesh(new THREE.ConeGeometry(.13,.3,4),mat(0xffb7d5,.6),x,1.38,.1);inner.rotation.y=Math.PI/4;g.add(inner);});
-  addEye(-.28,.94,.58,.17,0x2b2b2b);addEye(.28,.94,.58,.17,0x2b2b2b);
-  R.mouth=mouthArc(.11);R.mouth.position.set(0,.74,.64);g.add(R.mouth);
-  g.add(blush(-.52,.74,.48));g.add(blush(.52,.74,.48));
-  [-.3,.3].forEach(function(x){var paw=sph(.17,C,1,.55,1.6);paw.position.set(x,.12,.5);g.add(paw);R.legs.push(paw);});
-  var tc2=new THREE.CatmullRomCurve3([new THREE.Vector3(.5,.3,-.45),new THREE.Vector3(1.0,.35,-.55),new THREE.Vector3(1.05,.85,-.3)]);
-  R.tail=mesh(new THREE.TubeGeometry(tc2,16,.09,8),mat(C,.6));g.add(R.tail);
-  R.extra.fur=[];for(var fi2=0;fi2<14;fi2++){var fa=fi2/14*Math.PI*2;var spike=mesh(new THREE.ConeGeometry(.09,.36,6),mat(C,.6),
-   Math.cos(fa)*.72,.7+Math.sin(fa)*.58,Math.sin(fa)*.2);spike.rotation.z=fa-Math.PI/2;spike.visible=false;g.add(spike);R.extra.fur.push(spike);}
- }else if(type==="fish"){
-  R.body=sph(.58,C,.82,1.35,.68);R.body.position.y=.95;g.add(R.body);
-  R.belly=sph(.42,B,.75,1.2,.5);R.belly.position.set(0,.85,.34);g.add(R.belly);
-  addEye(-.22,1.52,.4,.13);addEye(.22,1.52,.4,.13);
-  R.mouth=mouthArc(.11);R.mouth.position.set(0,1.36,.46);g.add(R.mouth);
-  g.add(blush(-.38,1.34,.34));g.add(blush(.38,1.34,.34));
-  [-1,1].forEach(function(sd){var fin=sph(.34,0xf2a93b,.4,1.15,.7);fin.position.set(sd*.56,.95,0);fin.rotation.z=sd*.5;g.add(fin);R.arms.push(fin);});
-  [-1,1].forEach(function(sd){var tailFin=sph(.34,C,.95,.55,.22);tailFin.position.set(sd*.3,.14,-.05);tailFin.rotation.z=sd*-.55;g.add(tailFin);});
-  R.tail=R.body;
- }else if(type==="bigear"){
-  pearBody(C,B,1.18);
-  [-1,1].forEach(function(sd){var ear=limb(.17,.72,C);ear.position.set(sd*.62,1.55,0);ear.rotation.z=sd*.62;g.add(ear);R.ears.push(ear);
-   var tipE=sph(.18,0xffb7d5,1,1.25,.8);tipE.position.set(0,-.55,0);ear.add(tipE);
-   var innerE=limb(.09,.5,0xffe3ec);innerE.position.set(0,-.08,.12);ear.add(innerE);});
-  addEye(-.28,1.5,.52,.15,0x2a9d8f);addEye(.28,1.5,.52,.15,0x2a9d8f);
-  R.mouth=mouthArc(.12);R.mouth.position.set(0,1.32,.6);g.add(R.mouth);
-  g.add(blush(-.48,1.3,.48));g.add(blush(.48,1.3,.48));
-  addArm(-.68,.92,.14,.7);addArm(.68,.92,.14,-.7);
-  addLeg(-.32,.3,.04);addLeg(.32,.3,.04);
- }else if(type==="angel"){
-  pearBody(C,B,1.22);
-  wing(-1);wing(1);
-  addEye(-.3,1.56,.48,.15);addEye(.3,1.56,.48,.15);
-  R.mouth=mouthArc(.13);R.mouth.position.set(0,1.38,.6);g.add(R.mouth);
-  g.add(blush(-.48,1.36,.48));g.add(blush(.48,1.36,.48));
-  var halo2=mesh(new THREE.TorusGeometry(.34,.045,10,30),new THREE.MeshBasicMaterial({color:0xffe27a}),0,1.98,0);
-  halo2.rotation.x=Math.PI/2.25;g.add(halo2);R.extra.halo=halo2;
-  addArm(-.64,.95,.16,.8,DARK);addArm(.66,1.3,.16,-2.5,DARK);
-  addLeg(-.3,.3,.04,DARK);addLeg(.3,.3,.04,DARK);
- }else if(type==="jumpfrog"){
-  R.body=sph(.7,C,1.12,.92,.95);R.body.position.y=.68;g.add(R.body);
-  R.belly=sph(.46,B,1,.7,.55);R.belly.position.set(0,.48,.5);g.add(R.belly);
-  addEye(-.36,.88,.56,.21);addEye(.36,.88,.56,.21);
-  R.mouth=mouthArc(.14);R.mouth.position.set(0,.6,.68);g.add(R.mouth);
-  g.add(blush(-.6,.6,.48));g.add(blush(.6,.6,.48));
-  addArm(-.76,.66,.1,1.15);addArm(.76,.66,.1,-1.15);
-  [-.36,.36].forEach(function(x){var f=sph(.16,C,1.15,.5,1.5);f.position.set(x,.09,.14);g.add(f);R.legs.push(f);});
+ var inner=new THREE.Group();inner.name="inner";g.add(inner);
+ var height=1.9;
+ if(type==="jumpfrog"){
+  inner.add(makeMissingSign());height=1.75;
+ }else{
+  var entry=MODEL_CACHE[type];
+  if(!entry||entry.status!=="ready")
+   throw new Error("「"+def.name+"」模型尚未載入完成");
+  inner.add(entry.template.clone(true));
+  height=entry.height;
  }
  g.scale.setScalar(def.scale);
- g.traverse(function(o){if(o.isMesh)o.castShadow=true;});
- return R;
+ return{group:g,inner:inner,type:type,height:height,
+  eyes:[],arms:[],legs:[],ears:[],tail:null,mouth:null,body:null,belly:null,hat:null,
+  extra:{wings:[]}};
 }
+var CREDITS_HTML='<div class="credits"><b>角色模型來源與授權</b><br>'+
+ '奶蛙～奶魚（13 位）：<a href="https://github.com/sheepbooy/naiwa-models" target="_blank" rel="noopener">sheepbooy/naiwa-models</a> preview GLB，'+
+ '<a href="https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY-NC 4.0</a>（姓名標示—非商業性）。<br>'+
+ '大耳奶兜、奶神、奶天使：<a href="https://naiwahub.com/zh/assets/3d-models" target="_blank" rel="noopener">NaiwaHub 奶蛙 3D 模型</a>。<br>'+
+ '本遊戲對模型做了量化壓縮、貼圖縮小、大耳奶兜減面與材質光照調整；僅供非商業遊玩。<br>'+
+ '奶跳蛙（No.16）兩個來源皆無此模型（NaiwaHub「奶蹦」為松鼠造型），暫以「模型缺漏」標示牌呈現。</div>';
 /* ================= 遊戲狀態 ================= */
 var G={mode:"menu",paused:false,level:0,chops:0,elapsed:0,entities:[],particles:[],halves:[],pieces:[],
  knifePos:{x:1.4,z:.5},knifeActual:{x:1.4,z:.5},marks:[],knifeYaw:-.12,knifeTargetYaw:-.12,knifeAnim:-1,knifeImpactDone:false,
  bonus:{time:0,pieces:0,chops:0,active:false},run:{active:false,time:0,chops:0},waveQueue:[],waveTimer:0,spawnedCount:0,menuT:7,menuSet:0,
- survival:null,extraT:0,levelDone:false,doneTimer:0,initialCount:1,bonusPieces:0,hadBonus:false};
+ survival:null,extraT:0,levelDone:false,jumpfrogWarned:false,doneTimer:0,initialCount:1,bonusPieces:0,hadBonus:false};
 var BEHAVIOR={
  frog:{dur:.85,height:1.5,pause:[.9,1.5],dist:1.5,flip:.5},
  smallfrog:{dur:.62,height:1.15,pause:[.55,.95],dist:1.25,flip:.9,double:true},
@@ -671,6 +714,8 @@ function spawnEntity(type,x,z,opts){
  var ring=new THREE.Mesh(new THREE.TorusGeometry(CHARS[type].radius+.18,.045,8,36),
   new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0}));
  ring.rotation.x=Math.PI/2;ring.position.set(x,BOARD_Y+.04,z);ring.renderOrder=3;scene.add(ring);
+ if(type==="jumpfrog"&&!G.jumpfrogWarned){G.jumpfrogWarned=true;
+  setTimeout(function(){toast("⚠️ 奶跳蛙模型缺漏，暫以標示牌呈現",2400);},350);}
  var e={type:type,rig:rig,shadow:shadow,ring:ring,x:x,z:z,state:opts.state||"idle",t:0,
   idleTimer:opts.idleTimer!=null?opts.idleTimer:rand(1,2),from:{x:x,z:z},to:{x:x,z:z},dur:.8,height:1.4,
   landedT:0,squash:0,blinkT:rand(1,3),laughT:rand(1.5,4),hopCount:0,feinted:false,fakeDone:false,
@@ -679,20 +724,35 @@ function spawnEntity(type,x,z,opts){
 }
 var MENU_SETS=[["smallfrog","cat","angel","poop"],["chicken","mouse","bigear","jumpfrog"],["dog","dounai","god","bean"],["powder","fish","sigma","egg"]];
 function spawnMenuScene(){
- clearStage();G.mode="menu";G.menuT=7;
- spawnEntity("frog",0,.35,{state:"dance",idleTimer:999});
  var set=MENU_SETS[G.menuSet%MENU_SETS.length];
- var spots=[[-2.7,.5],[-1.55,-.85],[1.55,-.85],[2.7,.5]];
+ var types=["frog"].concat(set);
+ if(!types.every(modelReady)){
+  ensureModels(types,function(){spawnMenuScene();}).then(function(){
+   if(G.mode==="menu")spawnMenuScene();
+  },function(){});
+  return;
+ }
+ clearStage();G.mode="menu";G.menuT=7;G.jumpfrogWarned=false;
+ spawnEntity("frog",0,-.15,{state:"dance",idleTimer:999});
+ var spots=[[-2.7,-.1],[-1.55,-1.0],[1.55,-1.0],[2.7,-.1]];
  set.forEach(function(t,i){spawnEntity(t,spots[i][0],spots[i][1],{state:"dance",idleTimer:999});});
- G.knifePos={x:3.2,z:1.7};syncKnife();knifeGroup.visible=true;
+ G.knifePos={x:3.55,z:-1.55};syncKnife();knifeGroup.visible=true;
+ queuePreload(MENU_SETS[(G.menuSet+1)%MENU_SETS.length]);
 }
 function startLevel(idx,fromRun){
- audio();G.level=idx;G.mode="chef";G.paused=false;G.chops=0;G.elapsed=0;G.levelDone=false;G.hadBonus=false;G.bonusPieces=0;
+ var needTypes=LEVELS[idx].waves?LEVELS[idx].chars.slice(0,4):LEVELS[idx].chars;
+ if(!needTypes.every(modelReady)){
+  ensureModels(needTypes,function(){startLevel(idx,fromRun);}).then(function(){
+   startLevel(idx,fromRun);
+  },function(){});
+  return;
+ }
+ audio();G.level=idx;G.jumpfrogWarned=false;G.mode="chef";G.paused=false;G.chops=0;G.elapsed=0;G.levelDone=false;G.hadBonus=false;G.bonusPieces=0;
  if(!fromRun){G.run={active:idx===0,time:0,chops:0};}
  clearStage();
  var lv=LEVELS[idx];G.initialCount=lv.chars.length;G.spawnedCount=0;G.waveTimer=0;
  lv.chars.forEach(function(t){if(S.unlockedChars.indexOf(t)<0)S.unlockedChars.push(t);});
- if(lv.waves){G.waveQueue=lv.chars.slice();maybeSpawnWave(true);}
+ if(lv.waves){G.waveQueue=lv.chars.slice();maybeSpawnWave(true);queuePreload(lv.chars);}
  else{
   G.waveQueue=[];
   var spots=[ [0,0],[-1.9,.5],[1.9,.5],[-1.2,-.9],[1.2,-.9] ];
@@ -716,6 +776,12 @@ function maybeSpawnWave(initial){
  var spots=[[-2.6,.5],[-.9,-.7],[.9,.5],[2.6,-.6],[0,-.2]];
  while(aliveCount()<4&&G.waveQueue.length){
   if(G.waveQueue.length===1&&G.waveQueue[0]==="frog"&&aliveCount()>0)break;
+  if(!modelReady(G.waveQueue[0])){
+   queuePreload([G.waveQueue[0]]);
+   if(!initial){G.waveTimer=.8;
+    toast("載入「"+CHARS[G.waveQueue[0]].name+"」模型中…",1200);}
+   break;
+  }
   var type=G.waveQueue.shift();
   var spot=spots[G.spawnedCount%spots.length];
   var e=spawnEntity(type,spot[0],spot[1],{state:G.spawnedCount===0?"wait":"idle",idleTimer:G.spawnedCount===0?999:rand(.8,2.2)});
@@ -766,7 +832,6 @@ function startHop(e,forced,small){
  e.dur=b.dur*rand(.9,1.12)*(small?.62:1);e.height=b.height*(small?.55:1)*rand(.9,1.1);
  e.t=0;e.state="air";e.feinted=false;e.hopCount++;e.scared=forced?1:0;
  e.rig.group.rotation.set(0,e.baseYaw,0);
- if(e.rig.extra.fur)e.rig.extra.fur.forEach(function(f){f.visible=false;});
  sfx("boing");
 }
 function startCrouch(e,forced){
@@ -779,7 +844,6 @@ function landEntity(e){
  spawnBurst(e.x,BOARD_Y+.12,e.z,0xffffff,7,false,.7);
  tone(180,.12,"sine",.35,90);
  var b=BEHAVIOR[e.type];
- if(b.inflate&&e.rig.extra.fur)e.rig.extra.fur.forEach(function(f){f.visible=true;});
 }
 function vulnerable(e){
  if(e.state==="air"){var p=e.t/e.dur;
@@ -803,8 +867,6 @@ function afterLandPause(e){
 }
 function updateEntity(e,dt,time){
  var g=e.rig.group,b=BEHAVIOR[e.type];
- e.blinkT-=dt;var blink=e.blinkT<0? (e.blinkT<-0.13?(e.blinkT=rand(1.6,3.6),1):.12):1;
- e.rig.eyes.forEach(function(eye){eye.scale.y=blink;});
  var breathe=1+Math.sin(time*3.2+e.dancePhase)*.025;
  if(e.squash>0)e.squash=Math.max(0,e.squash-dt*3.2);
  var sq=e.squash*Math.sin(Math.min(1,e.squash)*Math.PI);
@@ -815,11 +877,10 @@ function updateEntity(e,dt,time){
   e.laughT-=dt;
   var laughing=e.laughT<0;
   if(laughing&&e.laughT<-0.9)e.laughT=rand(2.5,5);
-  e.rig.arms.forEach(function(a,i){a.rotation.z=(i? -1:1)*(laughing?.25:.75)+Math.sin(time*7+i*3)* (laughing?.35:.06);});
+  g.rotation.x=laughing?-.11+Math.sin(time*11+e.dancePhase)*.045:0;
   if(laughing)g.position.y+=Math.abs(Math.sin(time*11))*.07;
   if(e.type==="chicken")g.rotation.x=Math.max(0,Math.sin(time*5.2+e.dancePhase))*.38;
   if(e.type==="god"||e.type==="angel")g.position.y+=.22+Math.sin(time*2+e.dancePhase)*.1;
-  if(e.rig.extra.halo)e.rig.extra.halo.position.y=(e.type==="god"?2.05:1.98)+Math.sin(time*3+e.dancePhase)*.06;
   if(e.state==="idle"&&G.mode==="chef"&&!G.levelDone){
    e.idleTimer-=dt;
    if(e.idleTimer<=0){
@@ -851,10 +912,6 @@ function updateEntity(e,dt,time){
   else if(e.type==="fish")g.rotation.z=Math.sin(p*Math.PI*2)*.9;
   else g.rotation.x=-Math.sin(p*Math.PI)*b.flip*.55;
   g.rotation.y=e.baseYaw+(e.to.x-e.from.x)*.22*Math.sin(p*Math.PI);
-  if(e.type!=="sigma")e.rig.arms.forEach(function(a,i){a.rotation.z=(i?-1:1)*2.2;});
-  e.rig.extra.wings.forEach(function(w,i){w.rotation.z=Math.sin(time*22+i*Math.PI)*.55;});
-  if(e.rig.extra.bowl)e.rig.extra.bowl.rotation.z=Math.sin(time*10)*.22;
-  e.rig.legs.forEach(function(l,i){l.rotation.x=Math.sin(time*16+i*3)*.7;});
   e.ring.position.set(e.to.x,BOARD_Y+.04,e.to.z);
   var ringScale=.55+p*.75;e.ring.scale.set(ringScale,ringScale,1);
   e.ring.material.opacity=.25+p*.65;
@@ -872,19 +929,49 @@ function updateEntity(e,dt,time){
   e.t+=dt;var dp=Math.min(1,e.t/.3);
   g.rotation.z=dp*1.45;g.position.set(e.x,BOARD_Y+dp*.34,e.z);
   g.scale.setScalar(CHARS[e.type].scale);
-  e.rig.legs.forEach(function(l){l.rotation.x=-.9;});
   if((G.mode==="chef"||G.mode==="extra")&&e.t>e.playDeadT){g.rotation.z=0;e.doubleLeft=0;startCrouch(e,true);toast("奶鼠突然彈起！",900);}
  }else if(e.state==="dance"){
   var dp2=time*4.4+e.dancePhase;
+  if(e.type==="frog"){
+   g.position.set(e.x,BOARD_Y+Math.abs(Math.sin(dp2))*.16,e.z);
+   g.rotation.y=Math.sin(dp2*.5)*.22;g.rotation.z=Math.sin(dp2)*.07;
+   g.rotation.x=-.13+Math.sin(dp2*2)*.05;
+   g.scale.setScalar(CHARS[e.type].scale*(1+Math.sin(dp2*2)*.035));
+  }else{
   g.position.set(e.x,BOARD_Y+Math.abs(Math.sin(dp2))*.32,e.z);
-  g.rotation.y=Math.sin(dp2*.5)*.55;g.rotation.z=Math.sin(dp2)*.14;
+  g.rotation.y=Math.sin(dp2*.5)*.55;g.rotation.z=Math.sin(dp2)*.14;g.rotation.x=0;
   g.scale.setScalar(CHARS[e.type].scale*(1+Math.sin(dp2*2)*.04));
-  e.rig.arms.forEach(function(a,i){a.rotation.z=(i?-1:1)*(1.9+Math.sin(dp2+i*Math.PI)*.7);});
-  e.rig.legs.forEach(function(l,i){l.rotation.x=Math.sin(dp2+i*Math.PI)*.8;});
-  if(e.rig.tail&&e.type!=="fish")e.rig.tail.rotation.y=Math.sin(dp2*1.6)*.5;
+  }
  }else if(e.state==="sliced"){
   g.visible=false;
  }
+ /* 靜態 GLB 整體動畫：內層搖晃／脈動，配合外層跳躍、壓縮拉伸與旋轉 */
+ var inner=e.rig.inner,ix=0,iz=0,isc=1;
+ if(e.state==="wait"||e.state==="idle"){
+  if(e.laughT<0){ix=-.1+Math.sin(time*11+e.dancePhase)*.05;
+   isc=1+Math.abs(Math.sin(time*11+e.dancePhase))*.045;}
+  else{iz=Math.sin(time*2.2+e.dancePhase)*.03;
+   isc=1+Math.sin(time*3.2+e.dancePhase)*.015;}
+  if(e.type==="chicken")ix+=Math.max(0,Math.sin(time*5.2+e.dancePhase))*.14;
+  if(e.type==="god"||e.type==="angel")iz+=Math.sin(time*1.8+e.dancePhase)*.05;
+  if(e.type==="dounai")iz+=Math.sin(time*3.4+e.dancePhase)*.045;
+ }else if(e.state==="air"){
+  var pp=Math.min(1,e.t/Math.max(.001,e.dur));
+  iz=Math.sin(pp*Math.PI)*clamp((e.to.x-e.from.x)*.14,-.3,.3);
+  ix=-Math.sin(pp*Math.PI)*.12;
+  isc=1+Math.sin(pp*Math.PI)*.03;
+ }else if(e.state==="landed"){
+  isc=1+sq*(e.type==="cat"?.16:.07);iz=sq*.06;
+ }else if(e.state==="dance"){
+  var dp3=time*4.4+e.dancePhase;
+  ix=e.type==="frog"?-.12+Math.sin(dp3*2)*.05:Math.sin(dp3)*.06;
+  iz=Math.sin(dp3)*(e.type==="frog"?.05:.12);
+  isc=1+Math.abs(Math.sin(dp3*2))*.04;
+ }else if(e.state==="playdead"){
+  iz=Math.sin(time*7+e.dancePhase)*.04;
+ }
+ inner.rotation.set(ix,0,iz);
+ inner.scale.setScalar(isc);
  /* 影子跟隨 */
  var heightAbove=Math.max(0,g.position.y-BOARD_Y);
  e.shadow.position.set(e.x,BOARD_Y+.02,e.z);
@@ -911,23 +998,38 @@ function updateParticles(dt){
   p.m.rotation.z+=p.spin*dt;p.m.rotation.y+=p.spin*.6*dt;
   if(p.life<=0){scene.remove(p.m);G.particles.splice(i,1);}}
  for(var j=G.halves.length-1;j>=0;j--){var h=G.halves[j];h.t+=dt;
-  h.m.position.x+=h.vx*dt;h.m.position.z+=h.vz*dt;
+  h.m.position.x+=h.vx*dt;h.m.position.z+=h.vz*dt;h.vx*=Math.exp(-dt*2.2);h.vz*=Math.exp(-dt*2.2);
   h.m.position.y=BOARD_Y+Math.max(0,Math.sin(Math.min(1,h.t/.55)*Math.PI))*.5;
-  h.m.rotation.z+=h.spin*dt*(h.t<.55?1:.12);
+  h.m.rotation.z=clamp(h.m.rotation.z+h.spin*dt*(h.t<.55?1:.1),-.62,.62);
+  if(h.plane)h.plane.constant=-h.side*h.m.position.x;
   if(h.t>14){scene.remove(h.m);G.halves.splice(j,1);}}
 }
 function sliceEntity(e){
  e.state="sliced";e.rig.group.visible=false;e.shadow.visible=false;e.ring.material.opacity=0;
  var def=CHARS[e.type],fx=KNIVES[S.knife].fx;
+ /* 兩半直接裁切原模型（clipping plane），保留耳朵／翅膀／尾巴／五官等角色特徵 */
  [-1,1].forEach(function(side){
   var half=new THREE.Group();
-  var outer=sph(.66,def.color,.62,1.05,.88);outer.position.y=.68;half.add(outer);
-  var inner=mesh(new THREE.CircleGeometry(.58,24),mat(0xfff8e6,.5),side*-.34,.68,0);
-  inner.rotation.y=side>0?-Math.PI/2:Math.PI/2;inner.scale.set(1,1.15,1);half.add(inner);
-  var eye=eyeBall(.13,0x2e933c);eye.position.set(side*.18,1.28,.48);half.add(eye);
-  half.scale.setScalar(def.scale);
-  half.position.set(e.x+side*.25,BOARD_Y,e.z);scene.add(half);
-  G.halves.push({m:half,vx:side*rand(1.1,1.7),vz:rand(-.4,.4),spin:side*rand(2.2,3.4),t:0});
+  var clone=e.rig.group.clone(true);
+  clone.visible=true;
+  clone.position.set(0,0,0);clone.rotation.set(0,e.baseYaw,0);
+  clone.scale.setScalar(def.scale);
+  if(clone.children[0]&&clone.children[0].name==="inner"){
+   clone.children[0].rotation.set(0,0,0);clone.children[0].scale.setScalar(1);
+  }
+  var plane=new THREE.Plane(new THREE.Vector3(side,0,0),-side*e.x);
+  clone.traverse(function(o){
+   if(o.isMesh){o.material=o.material.clone();
+    o.material.clippingPlanes=[plane];o.material.clipShadows=true;o.castShadow=true;}
+  });
+  half.add(clone);
+  /* 切面：奶白內裡橢圓，貼在裁切面上 */
+  var inner=mesh(new THREE.CircleGeometry(.6,28),clay(0xfff6e0,.65),0,e.rig.height*.5,0);
+  inner.rotation.y=side>0?-Math.PI/2:Math.PI/2;inner.scale.set(1,Math.max(.8,e.rig.height*.72),1);
+  inner.material.clippingPlanes=[plane];
+  half.add(inner);
+  half.position.set(e.x,BOARD_Y,e.z);scene.add(half);
+  G.halves.push({m:half,plane:plane,side:side,vx:side*rand(1.1,1.7),vz:rand(-.4,.4),spin:-side*rand(1.6,2.4),t:0});
  });
  spawnBurst(e.x,BOARD_Y+.85,e.z,0xffffff,26,false,2.4);       /* 牛奶飛濺 */
  spawnBurst(e.x,BOARD_Y+1.1,e.z,0xffd23f,14,true,2.0);        /* 星星 */
@@ -1091,7 +1193,13 @@ function showResult(){
 }
 /* ---------- 我當奶蛙（生存） ---------- */
 function startSurvival(charType,personality){
- audio();clearStage();G.mode="survival";G.paused=false;G.levelDone=false;
+ if(!modelReady(charType)){
+  ensureModels([charType],function(){startSurvival(charType,personality);}).then(function(){
+   startSurvival(charType,personality);
+  },function(){});
+  return;
+ }
+ audio();clearStage();G.jumpfrogWarned=false;G.mode="survival";G.paused=false;G.levelDone=false;
  var e=spawnEntity(charType,0,0,{state:"idle",idleTimer:999});
  G.survival={charType:charType,personality:personality,entity:e,time:0,dodges:0,
   knifeTimer:1.6,telegraph:0,target:{x:0,z:0},air:false,airT:0,from:{x:0,z:0},to:{x:0,z:0},dir:{x:1,z:0},over:false};
@@ -1164,15 +1272,19 @@ function updateSurvival(dt){
 }
 /* ---------- Extras 演出 ---------- */
 function playExtra(id){
- closePanel();clearStage();G.mode="extra";G.extraT=9;showGameUI(true);
+ var types=id==="song"?["frog","cat","angel","smallfrog","god"]:(id==="dance"?["frog","cat","powder"]:["frog"]);
+ if(!types.every(modelReady)){
+  ensureModels(types,function(){playExtra(id);}).then(function(){playExtra(id);},function(){});
+  return;
+ }
+ closePanel();clearStage();G.jumpfrogWarned=false;G.mode="extra";G.extraT=9;showGameUI(true);
  document.getElementById("hudLeft").innerHTML="Extras<small>"+EXTRAS.filter(function(x){return x.id===id;})[0].name+"</small>";
  document.getElementById("hudMid").innerHTML="🎁<small>演出中</small>";
  document.getElementById("chopBtn").innerHTML="返回<small>首頁</small>";
  setHint("演出中…按返回回首頁");
- var types=id==="song"?["frog","cat","angel","smallfrog","god"]:(id==="dance"?["frog","cat","powder"]:["frog"]);
  var spots=types.length===1?[[0,0]]:(types.length===3?[[-2,.4],[0,-.3],[2,.4]]:[[-2.8,.5],[-1.4,-.5],[0,.5],[1.5,-.5],[2.8,.4]]);
  types.forEach(function(t,i){var e=spawnEntity(t,spots[i][0],spots[i][1],{state:"dance",idleTimer:999});
-  if(id==="hat"||id==="chefhat"){e.rig.hat=makeHat(id==="hat"?"top":"chef");e.rig.hat.position.set(0,1.86,0);e.rig.group.add(e.rig.hat);}
+  if(id==="hat"||id==="chefhat"){e.rig.hat=makeHat(id==="hat"?"top":"chef");e.rig.hat.position.set(0,2.02,0);e.rig.group.add(e.rig.hat);}
   if(id==="fake"&&i===0){e.state="playdead";e.playDeadT=1.4;}
  });
  if(id==="milk"){for(var i=0;i<5;i++)spawnBurst(rand(-2,2),BOARD_Y+.4,rand(-1,1),0xffffff,18,false,1.6);}
@@ -1180,12 +1292,17 @@ function playExtra(id){
  G.knifePos={x:3.3,z:-1.4};sfx("win");startMusic();
 }
 function playExtraChar(type){
- closePanel();clearStage();G.mode="extra";G.extraT=9;showGameUI(true);
+ var types=[type,"frog","smallfrog"];
+ if(!types.every(modelReady)){
+  ensureModels(types,function(){playExtraChar(type);}).then(function(){playExtraChar(type);},function(){});
+  return;
+ }
+ closePanel();clearStage();G.jumpfrogWarned=false;G.mode="extra";G.extraT=9;showGameUI(true);
  var c=CHARS[type];
  document.getElementById("hudLeft").innerHTML="家族圖鑑<small>No."+c.no+" "+c.name+"</small>";
  document.getElementById("hudMid").innerHTML="🎁<small>"+c.move+"</small>";
  document.getElementById("chopBtn").innerHTML="返回<small>首頁</small>";
- setHint("No."+c.no+" "+c.name+"："+c.desc);
+ setHint("No."+c.no+" "+c.name+"："+c.desc+(type==="jumpfrog"?"（模型缺漏：來源無此模型，暫以標示牌呈現）":""));
  spawnEntity(type,0,0,{state:"dance",idleTimer:999});
  spawnEntity("frog",-2.4,.5,{state:"dance",idleTimer:999});
  spawnEntity("smallfrog",2.4,.5,{state:"dance",idleTimer:999});
@@ -1249,11 +1366,12 @@ function openExtras(){
  '<p style="font-weight:800;color:#9a7434;margin:0 0 10px">官網 No.00～No.16，遇見即解鎖；點已解鎖角色可重看專屬演出。</p><div class="grid">';
  Object.keys(CHARS).forEach(function(t){
   var c=CHARS[t],owned=S.unlockedChars.indexOf(t)>=0;
+  var missing=t==="jumpfrog";
   html+='<button class="cell'+(owned?"":" locked")+'" data-char="'+t+'" '+(owned?"":"disabled")+'>'+
-   '<small>No.'+c.no+'</small><span class="big">'+(owned?"🐸":"👤")+'</span><span>'+(owned?c.name:"？？？")+'</span>'+
-   '<small>'+(owned?c.move+"<br>"+c.desc:"尚未遇見")+'</small></button>';
+   '<small>No.'+c.no+'</small><span class="big">'+(owned?(missing?"⚠️":"🐸"):"👤")+'</span><span>'+(owned?c.name:"？？？")+'</span>'+
+   '<small>'+(owned?c.move+"<br>"+c.desc+(missing?"<br><b style=\"color:#c0392b\">模型缺漏：來源無此模型</b>":""):"尚未遇見")+'</small></button>';
  });
- html+='</div><div class="rowLine"><span>奶氏主題曲<small>原創合成音樂</small></span><button class="toggle on" id="extraMusicBtn">播放</button></div>';
+ html+='</div><div class="rowLine"><span>奶氏主題曲<small>原創合成音樂</small></span><button class="toggle on" id="extraMusicBtn">播放</button></div>'+CREDITS_HTML;
  openPanel("Extras 收藏",html);
  Array.prototype.forEach.call(document.querySelectorAll("[data-extra]"),function(btn){
   btn.onclick=function(){playExtra(btn.getAttribute("data-extra"));};});
@@ -1284,7 +1402,7 @@ function openSettings(){
  '<textarea id="saveCodeBox" placeholder="把存檔碼貼在這裡，再按下方匯入"></textarea>'+
  '<div class="btnCol"><button class="bigBtn alt" id="importSaveBtn">匯入存檔碼</button>'+
  '<button class="bigBtn" id="resetBtn" style="background:linear-gradient(180deg,#ffb199,#e4572e);color:#fff">重置全部進度</button></div>'+
- '<p style="text-align:center;color:#9a7434;font-weight:700">《幹掉奶氏》v'+VERSION+' · 原創程式與程序化素材</p>';
+ '<p style="text-align:center;color:#9a7434;font-weight:700">《幹掉奶氏》v'+VERSION+'</p>'+CREDITS_HTML;
  openPanel("設定",html);
  function bindToggle(id,key,after){document.getElementById(id).onclick=function(){
   st[key]=!st[key];this.className="toggle"+(st[key]?" on":"");this.textContent=st[key]?"開":"關";sfx("click");if(after)after();};}
@@ -1309,7 +1427,7 @@ function openSettings(){
 function openSurvivalSetup(){
  var charOpts=Object.keys(CHARS).map(function(t){
   var owned=S.unlockedChars.indexOf(t)>=0;
-  return '<option value="'+t+'"'+(owned?"":" disabled")+'>No.'+CHARS[t].no+' '+CHARS[t].name+(owned?"":"（遇見後解鎖）")+'</option>';}).join("");
+  return '<option value="'+t+'"'+(owned?"":" disabled")+'>No.'+CHARS[t].no+' '+CHARS[t].name+(t==="jumpfrog"?"（模型缺漏）":"")+(owned?"":"（遇見後解鎖）")+'</option>';}).join("");
  var persOpts=PERSONALITIES.map(function(p,i){return '<option value="'+i+'">'+p.name+' — '+p.desc+'</option>';}).join("");
  var html='<p style="font-weight:800;color:#9a7434;margin:4px 0 12px">選一位已解鎖的家族成員，在砧板上跳躍躲避自動下刀，活得越久分數越高。最佳存活：'+S.bestSurvival.toFixed(1)+' 秒。</p>'+
  '<div class="rowLine"><span>我扮演</span><select id="svChar">'+charOpts+'</select></div>'+
@@ -1424,6 +1542,7 @@ function findCharacter(){
  toast("找到"+CHARS[e.type].name+"了！◎",1000);sfx("pop");
  spawnBurst(e.x,BOARD_Y+1.9,e.z,0xffd23f,8,true,1.2);
 }
+
 /* ================= 主迴圈 ================= */
 function updateKnife(dt,time){
  /* 自動轉向橫切：靠近角色時刀身與身體橫切對齊 */
@@ -1494,7 +1613,11 @@ function animate(){
    updateKnife(dt,time);
    if(G.mode==="survival")updateSurvival(dt);
    if(G.mode==="chef"&&G.waveTimer>0){G.waveTimer-=dt;if(G.waveTimer<=0)maybeSpawnWave(false);}
-   if(G.mode==="menu"){G.menuT-=dt;if(G.menuT<=0){G.menuSet++;spawnMenuScene();spawnBurst(0,BOARD_Y+2,0,0xffd23f,10,true,1.6);}}
+   if(G.mode==="menu"){G.menuT-=dt;if(G.menuT<=0){
+    var nextSet=MENU_SETS[(G.menuSet+1)%MENU_SETS.length];
+    if(nextSet.every(modelReady)){G.menuSet++;spawnMenuScene();spawnBurst(0,BOARD_Y+2,0,0xffd23f,10,true,1.6);}
+    else{G.menuT=1.2;queuePreload(nextSet);}
+   }}
    if(G.mode==="bonus"&&G.bonus.active){
     G.bonus.time-=dt;
     document.getElementById("bonusFill").style.width=Math.max(0,G.bonus.time/6*100)+"%";
@@ -1523,6 +1646,13 @@ function animate(){
  }
 }
 /* ================= 啟動 ================= */
+document.getElementById("modelRetryBtn").onclick=function(){
+ sfx("click");var fn=modelRetryFn;modelRetryFn=null;
+ if(fn)fn();else hideModelLoading();
+};
+document.getElementById("modelHomeBtn").onclick=function(){
+ sfx("click");modelRetryFn=null;hideModelLoading();goMenu();
+};
 initThree();
 bindInput();
 spawnMenuScene();
