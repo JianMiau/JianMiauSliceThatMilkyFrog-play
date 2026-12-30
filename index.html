@@ -181,7 +181,7 @@ textarea{width:100%;min-height:64px;border:2px solid #d99a35;border-radius:12px;
       <button id="badgesBtn">徽章</button>
     </div>
   </div>
-  <div id="ver">v1.3.0</div>
+  <div id="ver">v1.3.1</div>
 </div>
 
 <div class="panel" id="panel"><div class="card">
@@ -195,7 +195,7 @@ window.addEventListener("error",function(e){var b=document.getElementById("error
 </script>
 <script>
 /* ================= 資料 ================= */
-var VERSION="1.3.0";
+var VERSION="1.3.1";
 var CHARS={
  frog:{no:"00",name:"奶蛙",color:0xf9c53a,belly:0xf7e3b0,scale:1,radius:.78,move:"單跳＋捧腹狂笑",desc:"黃色梨形大肚、米白肚皮、綠眼睛、一字嘴，常捧腹狂笑。"},
  smallfrog:{no:"01",name:"小奶蛙",color:0xffe066,belly:0xfff3d0,scale:.72,radius:.58,move:"二段彈跳",desc:"星星手小圓團，大眼睛張嘴笑，落地再彈一次。"},
@@ -216,7 +216,7 @@ var CHARS={
  jumpfrog:{no:"16",name:"奶跳蛙",color:0xf7e3b0,belly:0xffffff,scale:.85,radius:.66,move:"高跳連跳",desc:"奶白圓頂身、超大綠眼睛小腳，高跳連跳。"}
 };
 var LEVELS=[
- {t:"奶蛙登場",chars:["frog"],tip:"第一刀先逼牠跳，腳底碰砧板瞬間再下刀！"},
+ {t:"奶蛙登場",chars:["frog"],tip:"刀靠近牠會壓低身子預備閃躲；下刀逼牠翻滾跳開，腳底碰砧板瞬間再下刀！"},
  {t:"小奶蛙彈彈",chars:["smallfrog"],tip:"落地後還會再彈一次，等第二次落地！"},
  {t:"奶蛋滾滾",chars:["egg"],tip:"奶蛋會假停頓，聽節奏、看影子。"},
  {t:"奶鼠裝死",chars:["mouse"],tip:"翻肚是裝的，牠會突然彈起！"},
@@ -644,16 +644,20 @@ function makeMissingSign(){
 function makeCharacter(type){
  var def=CHARS[type],g=new THREE.Group();
  var inner=new THREE.Group();inner.name="inner";g.add(inner);
- var height=1.9;
+ var height=1.9,modelObj;
  if(type==="jumpfrog"){
-  inner.add(makeMissingSign());height=1.75;
+  modelObj=makeMissingSign();height=1.75;
  }else{
   var entry=MODEL_CACHE[type];
   if(!entry||entry.status!=="ready")
    throw new Error("「"+def.name+"」模型尚未載入完成");
-  inner.add(entry.template.clone(true));
+  modelObj=entry.template.clone(true);
   height=entry.height;
  }
+ /* 內層樞紐放在身體中心：翻滾／空翻／螺旋繞中心旋轉，不穿砧板 */
+ modelObj.position.y=-height/2;
+ inner.position.y=height/2;
+ inner.add(modelObj);
  g.scale.setScalar(def.scale);
  return{group:g,inner:inner,type:type,height:height,
   eyes:[],arms:[],legs:[],ears:[],tail:null,mouth:null,body:null,belly:null,hat:null,
@@ -669,7 +673,7 @@ var CREDITS_HTML='<div class="credits"><b>角色模型來源與授權</b><br>'+
 var G={mode:"menu",paused:false,level:0,chops:0,elapsed:0,entities:[],particles:[],halves:[],pieces:[],
  knifePos:{x:1.4,z:.5},knifeActual:{x:1.4,z:.5},marks:[],knifeYaw:-.12,knifeTargetYaw:-.12,knifeAnim:-1,knifeImpactDone:false,
  bonus:{time:0,pieces:0,chops:0,active:false},run:{active:false,time:0,chops:0},waveQueue:[],waveTimer:0,spawnedCount:0,menuT:7,menuSet:0,
- survival:null,extraT:0,levelDone:false,jumpfrogWarned:false,doneTimer:0,initialCount:1,bonusPieces:0,hadBonus:false};
+ survival:null,extraT:0,extraDodgeT:1,extraDodgeIdx:0,chopSeq:0,levelDone:false,jumpfrogWarned:false,doneTimer:0,initialCount:1,bonusPieces:0,hadBonus:false};
 var BEHAVIOR={
  frog:{dur:.85,height:1.5,pause:[.9,1.5],dist:1.5,flip:.5},
  smallfrog:{dur:.62,height:1.15,pause:[.55,.95],dist:1.25,flip:.9,double:true},
@@ -719,7 +723,9 @@ function spawnEntity(type,x,z,opts){
  var e={type:type,rig:rig,shadow:shadow,ring:ring,x:x,z:z,state:opts.state||"idle",t:0,
   idleTimer:opts.idleTimer!=null?opts.idleTimer:rand(1,2),from:{x:x,z:z},to:{x:x,z:z},dur:.8,height:1.4,
   landedT:0,squash:0,blinkT:rand(1,3),laughT:rand(1.5,4),hopCount:0,feinted:false,fakeDone:false,
-  playDeadT:0,baseYaw:0,scared:0,dancePhase:rand(0,6),doubleLeft:0};
+  playDeadT:0,baseYaw:0,scared:0,dancePhase:rand(0,6),doubleLeft:0,
+  alert:0,alertDirX:1,alertDirZ:0,dodge:null,pendingDodge:null,pendingAirDodge:null,
+  airDodge:null,airDodgeUsed:false,lastDodgeType:null,dodgeCount:0,homeX:x,homeZ:z};
  G.entities.push(e);return e;
 }
 var MENU_SETS=[["smallfrog","cat","angel","poop"],["chicken","mouse","bigear","jumpfrog"],["dog","dounai","god","bean"],["powder","fish","sigma","egg"]];
@@ -831,6 +837,7 @@ function startHop(e,forced,small){
  e.from={x:e.x,z:e.z};e.to=pickTarget(e,forced);
  e.dur=b.dur*rand(.9,1.12)*(small?.62:1);e.height=b.height*(small?.55:1)*rand(.9,1.1);
  e.t=0;e.state="air";e.feinted=false;e.hopCount++;e.scared=forced?1:0;
+ e.airDodge=null;e.airDodgeUsed=false;e.pendingAirDodge=null;
  e.rig.group.rotation.set(0,e.baseYaw,0);
  sfx("boing");
 }
@@ -844,6 +851,248 @@ function landEntity(e){
  spawnBurst(e.x,BOARD_Y+.12,e.z,0xffffff,7,false,.7);
  tone(180,.12,"sine",.35,90);
  var b=BEHAVIOR[e.type];
+}
+
+/* ---------- 閃避系統（比照原作魚的閃躲：預備壓縮→整體閃避→落地時機） ---------- */
+var DODGE_TYPES={
+ rollLeft:{label:"左側翻滾",dur:.62,dist:1.8,height:.38},
+ rollRight:{label:"右側翻滾",dur:.62,dist:1.8,height:.38},
+ backflip:{label:"後空翻",dur:.74,dist:1.7,height:1.18},
+ frontflip:{label:"前空翻",dur:.74,dist:1.7,height:1.18},
+ spin:{label:"旋轉跳",dur:.68,dist:1.7,height:1.02},
+ slide:{label:"壓低滑步",dur:.54,dist:2.15,height:.07},
+ zigzag:{label:"之字跳",dur:.8,dist:1.85,height:.62},
+ belly:{label:"肚皮彈跳",dur:.82,dist:1.55,height:.5},
+ spiral:{label:"螺旋扭身",dur:.76,dist:1.7,height:1.12},
+ dash:{label:"快速側移",dur:.5,dist:2.2,height:.16}
+};
+/* 每位成員的閃避個性（依序權重遞減，隨機但不連續重複） */
+var DODGE_PREFS={
+ frog:["belly","rollRight","spin","backflip"],
+ smallfrog:["belly","zigzag","spin","dash"],
+ egg:["rollRight","rollLeft","slide","spiral"],
+ mouse:["zigzag","dash","slide","spin"],
+ powder:["dash","zigzag","spin","backflip"],
+ dog:["frontflip","dash","zigzag","belly"],
+ bean:["zigzag","spin","belly","dash"],
+ poop:["slide","belly","rollRight","dash"],
+ dounai:["slide","spin","belly","dash"],
+ chicken:["spin","backflip","zigzag","dash"],
+ sigma:["dash","slide","spin","backflip"],
+ cat:["spiral","spin","backflip","rollRight"],
+ fish:["spiral","rollRight","backflip","spin"],
+ bigear:["rollRight","belly","spin","slide"],
+ god:["slide","spin","dash"],
+ angel:["spin","spiral","slide","backflip"],
+ jumpfrog:["belly","zigzag","spin","backflip"]
+};
+function dodgeLevelFactor(){
+ if(G.mode==="survival")return .95;
+ return clamp(1.16-G.level*.024,.84,1.16); /* 前幾關看得懂，後段加快 */
+}
+function pickDodgeType(e,dir,pool){
+ if(!pool||!pool.length)pool=DODGE_PREFS[e.type]||["rollRight","spin","dash","belly"];
+ var weights=[4,3,2,2,1],total=0,i;
+ for(i=0;i<pool.length;i++)total+=weights[Math.min(i,weights.length-1)];
+ var r=Math.random()*total,type=pool[pool.length-1];
+ for(i=0;i<pool.length;i++){r-=weights[Math.min(i,weights.length-1)];if(r<=0){type=pool[i];break;}}
+ if(type===e.lastDodgeType&&pool.length>1){
+  var idx=pool.indexOf(type);
+  type=pool[(idx+1+Math.floor(Math.random()*(pool.length-1)))%pool.length];
+ }
+ /* 翻滾／空翻方向與移動方向對齊，標籤才誠實 */
+ if((type==="rollLeft"||type==="rollRight")&&Math.abs(dir.z)>.78)
+  type=dir.z>0?"frontflip":"backflip";
+ else if(type==="rollLeft"&&dir.x>.3)type="rollRight";
+ else if(type==="rollRight"&&dir.x<-.3)type="rollLeft";
+ else if((type==="frontflip"||type==="backflip")&&Math.abs(dir.x)>.78)
+  type=dir.x>0?"rollRight":"rollLeft";
+ return type;
+}
+function dodgeTarget(e,kx,kz,dist){
+ var dx=e.x-kx,dz=e.z-kz,len=Math.hypot(dx,dz);
+ var base=len>.12?Math.atan2(dz,dx):rand(0,Math.PI*2);
+ var offsets=[0,.45,-.45,.85,-.85,1.25,-1.25,2.6,-2.6];
+ var best=null,bestScore=-1e9;
+ offsets.forEach(function(off){
+  [dist,dist*.8,dist*1.15].forEach(function(d){
+   var ang=base+off+rand(-.12,.12);
+   var tx=clamp(e.x+Math.cos(ang)*d,-3.05,3.05);
+   var tz=clamp(e.z+Math.sin(ang)*d*.78,-1.7,1.7);
+   var fromStart=Math.hypot(tx-e.x,tz-e.z);
+   if(fromStart<.85)return;
+   var fromKnife=Math.hypot(tx-kx,tz-kz);
+   var crowd=0;
+   G.entities.forEach(function(o){
+    if(o!==e&&o.state!=="sliced"&&Math.hypot(o.x-tx,o.z-tz)<1.0)crowd+=1.4;});
+   var score=fromKnife*1.25+fromStart-crowd+rand(0,.35);
+   if(score>bestScore){bestScore=score;best={x:tx,z:tz};}
+  });
+ });
+ if(!best)best={x:clamp(-e.x,-3,3),z:clamp(-e.z,-1.6,1.6)};
+ var ddx=best.x-e.x,ddz=best.z-e.z,dl=Math.max(.001,Math.hypot(ddx,ddz));
+ return{to:best,dir:{x:ddx/dl,z:ddz/dl}};
+}
+function spawnSpeedLines(x,y,z,dir){
+ for(var i=0;i<6;i++){
+  var m=new THREE.Mesh(new THREE.BoxGeometry(rand(.4,.7),.045,.02),
+   new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5,depthWrite:false}));
+  var px=-dir.z,pz=dir.x,side=rand(-.55,.55);
+  m.position.set(x-dir.x*rand(.3,.85)+px*side,y+rand(-.55,.75),z-dir.z*rand(.3,.85)+pz*side);
+  m.rotation.z=-dir.z*.55;m.renderOrder=4;scene.add(m);
+  G.particles.push({m:m,vx:-dir.x*rand(1.7,2.7),vy:rand(-.15,.45),vz:-dir.z*rand(1.7,2.7),
+   life:rand(.22,.38),spin:0,noSpin:true});
+ }
+}
+/* 地面閃避：整體位移＋旋轉＋壓縮拉伸，結束落回砧板並開啟落地判定窗 */
+function triggerDodge(e,kx,kz,opts){
+ opts=opts||{};
+ if(e.state==="sliced"||e.state==="dodge")return false;
+ if(opts.delay>0){
+  e.pendingDodge={delay:opts.delay,kx:kx,kz:kz,seq:opts.seq||0,
+   reason:opts.reason||"ground",returnDance:!!opts.returnDance,target:opts.target||null,type:opts.type||null};
+  return true;
+ }
+ var dist,dir,to;
+ if(opts.target){
+  to={x:clamp(opts.target.x,-3.05,3.05),z:clamp(opts.target.z,-1.7,1.7)};
+  var ddx=to.x-e.x,ddz=to.z-e.z,dl=Math.max(.001,Math.hypot(ddx,ddz));
+  dir={x:ddx/dl,z:ddz/dl};
+ }else{
+  var probe=dodgeTarget(e,kx,kz,1.8);dir=probe.dir;
+ }
+ var pool=null;
+ if(opts.reason==="playdead")pool=["backflip","spin","spiral"];
+ else if(opts.reason==="scare")pool=["dash","rollRight","zigzag","spin"];
+ var type=opts.type||pickDodgeType(e,dir,pool);
+ var def=DODGE_TYPES[type];
+ if(!opts.target){
+  var picked=dodgeTarget(e,kx,kz,def.dist);to=picked.to;dir=picked.dir;
+  /* 方向修正後翻滾左右再對齊一次 */
+  if(type==="rollLeft"&&dir.x>.3)type="rollRight";
+  else if(type==="rollRight"&&dir.x<-.3)type="rollLeft";
+ }
+ e.from={x:e.x,z:e.z};e.to=to;
+ e.dur=def.dur*dodgeLevelFactor()*rand(.95,1.08);
+ e.t=0;e.state="dodge";e.scared=1;e.doubleLeft=0;e.pendingDodge=null;
+ e.dodge={type:type,dir:dir,reason:opts.reason||"ground",seq:opts.seq||0,
+  returnDance:!!opts.returnDance};
+ e.lastDodgeType=type;e.dodgeCount++;
+ e.rig.group.rotation.set(0,e.baseYaw,0);
+ spawnBurst(e.x,BOARD_Y+.14,e.z,0xf7e3b0,type==="slide"||type==="belly"?10:6,false,.8);
+ spawnSpeedLines(e.x,BOARD_Y+.95,e.z,dir);
+ if(type==="slide"||type==="dash")sfx("whoosh");else sfx("boing");
+ if(Math.random()<.3)sfx("squeak");
+ return true;
+}
+/* 空中閃避：每趟跳躍最多一次，扭身改變落點，影子／落點圈即時更新 */
+function triggerAirDodge(e,kx,kz,seq){
+ if(e.state!=="air"||e.airDodgeUsed)return false;
+ var remaining=Math.max(.12,e.dur-e.t);
+ var pool=(DODGE_PREFS[e.type]||[]).filter(function(t){
+  return["spiral","spin","backflip","frontflip","rollLeft","rollRight","zigzag","belly"].indexOf(t)>=0;});
+ if(remaining<.38)pool=["spin","spiral","zigzag"];
+ if(!pool.length)pool=["spiral","spin"];
+ var dx=e.to.x-kx,dz=e.to.z-kz,len=Math.hypot(dx,dz);
+ var dir=len>.12?{x:dx/len,z:dz/len}:{x:e.to.x>=e.from.x?1:-1,z:0};
+ var type=pickDodgeType(e,dir,pool);
+ var picked=dodgeTarget({x:e.to.x,z:e.to.z,type:e.type},kx,kz,rand(.95,1.25));
+ /* 落點只小幅改變，玩家仍能預判 */
+ var shiftX=picked.to.x-e.to.x,shiftZ=picked.to.z-e.to.z;
+ var shiftLen=Math.hypot(shiftX,shiftZ);
+ if(shiftLen>1.3){shiftX*=1.3/shiftLen;shiftZ*=1.3/shiftLen;}
+ var newTo={x:clamp(e.to.x+shiftX,-3.05,3.05),z:clamp(e.to.z+shiftZ,-1.7,1.7)};
+ e.airDodge={type:type,t:0,dur:Math.min(.5,remaining),dir:dir,seq:seq||0,
+  fromX:e.x,fromZ:e.z,p0:Math.min(.95,e.t/e.dur),reason:"air"};
+ e.to=newTo;e.airDodgeUsed=true;e.lastDodgeType=type;e.dodgeCount++;
+ spawnSpeedLines(e.x,e.rig.group.position.y+.9,e.z,dir);
+ spawnBurst(e.x,e.rig.group.position.y+.5,e.z,0xffffff,6,false,.9);
+ sfx("whoosh");sfx("boing");
+ return true;
+}
+/* 預測刀真正落下（約 0.2 秒後）時是否在可切窗內：正確時機不觸發閃躲 */
+function predictedVulnerable(e,ahead){
+ if(e.state==="air"){
+  var p=(e.t+ahead)/e.dur;
+  if(e.type==="cat"||e.type==="god"||e.type==="angel")return false;
+  if(e.type==="chicken")return p>=(S.settings.assist?.88:.93);
+  return p>=(S.settings.assist?.76:.84);
+ }
+ if(e.state==="landed"){
+  var lt=e.landedT+ahead;
+  if(e.type==="cat"||e.type==="god"||e.type==="angel")
+   return lt>=.14&&lt<=(S.settings.assist?.58:.44);
+  if(e.type==="poop")return lt>=.1&&lt<=(S.settings.assist?.75:.55);
+  return lt<=(S.settings.assist?.4:.28);
+ }
+ return false;
+}
+/* 玩家下刀瞬間的閃躲反應（刀還在舉起時角色就開始閃，刀落原位置） */
+function chefDodgeReaction(){
+ if(G.mode!=="chef"||G.levelDone)return;
+ var kx=G.knifePos.x,kz=G.knifePos.z,seq=G.chopSeq;
+ var cands=[],sliceComing=false;
+ G.entities.forEach(function(e){
+  if(e.state==="sliced"||e.state==="dodge"||e.pendingDodge||e.pendingAirDodge)return;
+  var tx=e.state==="air"?e.to.x:e.x,tz=e.state==="air"?e.to.z:e.z;
+  var d=Math.hypot(tx-kx,tz-kz);
+  if(d>CHARS[e.type].radius+.85)return;
+  if(predictedVulnerable(e,.2)){sliceComing=true;return;}
+  cands.push({e:e,d:d});
+ });
+ cands.sort(function(a,b){return a.d-b.d;});
+ var acted=false;
+ cands.forEach(function(c,i){
+  var e=c.e,delay=i*.07; /* 多角色錯開，不整排同步 */
+  if(e.state==="air"){
+   if(e.airDodgeUsed)return;
+   acted=true;
+   if(delay>0)e.pendingAirDodge={delay:delay,kx:kx,kz:kz,seq:seq};
+   else triggerAirDodge(e,kx,kz,seq);
+  }else{
+   acted=true;
+   var reason=e.state==="playdead"?"playdead":(e.state==="landed"?"late":"ground");
+   triggerDodge(e,kx,kz,{seq:seq,reason:reason,delay:delay});
+  }
+ });
+ if(acted||sliceComing)return;
+ /* 落點錯誤：最近的成員被刀嚇到閃開；太遠只做預備姿勢 */
+ var best=null,bd=1e9;
+ G.entities.forEach(function(e){
+  if(["wait","idle","landed","playdead","fakecrouch","crouch"].indexOf(e.state)<0)return;
+  var d=Math.hypot(e.x-kx,e.z-kz);
+  if(d<bd){bd=d;best=e;}
+ });
+ if(best&&bd<3.4&&!predictedVulnerable(best,.2))
+  triggerDodge(best,kx,kz,{seq:seq,reason:"wrong",delay:.04});
+ else if(best)best.alert=1;
+}
+function dodgeEase(type,p){
+ if(type==="dash"||type==="slide")return 1-Math.pow(1-p,3);
+ if(type==="belly"||type==="zigzag")return p;
+ return p*p*(3-2*p);
+}
+function dodgeHeight(type,p){
+ var s=Math.sin(p*Math.PI);
+ if(type==="zigzag")return Math.abs(Math.sin(p*Math.PI*2))*.62;
+ if(type==="belly")return Math.abs(Math.sin(p*Math.PI*3))*.5;
+ return s*(DODGE_TYPES[type]?DODGE_TYPES[type].height:.6);
+}
+/* 閃避整體旋轉（繞身體中心樞紐），p=0..1，結束回到正向 */
+function dodgeRotation(type,p,dir){
+ var th=p*Math.PI*2,s=Math.sin(p*Math.PI),r={x:0,y:0,z:0};
+ /* 翻滾／空翻繞垂直移動方向的水平軸整圈旋轉，結束必回正向 */
+ if(type==="rollLeft"||type==="rollRight"||type==="frontflip")
+  return{x:0,y:0,z:0,axis:{x:dir.z,z:-dir.x},angle:th};
+ if(type==="backflip")
+  return{x:0,y:0,z:0,axis:{x:dir.z,z:-dir.x},angle:-th};
+ else if(type==="spin"){r.y=th*(dir.x>=0?1:-1);r.z=s*.28*(dir.x>=0?-1:1);}
+ else if(type==="spiral"){r.y=th*2*(dir.x>=0?1:-1);r.z=Math.sin(p*Math.PI*2)*.55;r.x=Math.sin(p*Math.PI*4)*.3;}
+ else if(type==="slide"){r.z=-dir.x*.5*s;r.x=dir.z*.4*s;r.y=dir.x*.3*s;}
+ else if(type==="dash"){r.z=-dir.x*.55*s;r.x=dir.z*.45*s;r.y=dir.x*.4*s;}
+ else if(type==="zigzag"){r.z=Math.sin(p*Math.PI*4)*.38;r.y=Math.sin(p*Math.PI*2)*.55;r.x=-Math.sin(p*Math.PI*2)*.15;}
+ else if(type==="belly"){r.x=-Math.sin(p*Math.PI*3)*.16;r.z=Math.sin(p*Math.PI*2)*.12;}
+ return r;
 }
 function vulnerable(e){
  if(e.state==="air"){var p=e.t/e.dur;
@@ -870,14 +1119,48 @@ function updateEntity(e,dt,time){
  var breathe=1+Math.sin(time*3.2+e.dancePhase)*.025;
  if(e.squash>0)e.squash=Math.max(0,e.squash-dt*3.2);
  var sq=e.squash*Math.sin(Math.min(1,e.squash)*Math.PI);
+ /* 錯開的閃避反應（多角色不整排同步） */
+ if(e.pendingDodge){
+  e.pendingDodge.delay-=dt;
+  if(e.pendingDodge.delay<=0){var pd=e.pendingDodge;e.pendingDodge=null;
+   if(e.state!=="sliced")triggerDodge(e,pd.kx,pd.kz,pd);}
+ }
+ if(e.pendingAirDodge){
+  e.pendingAirDodge.delay-=dt;
+  if(e.pendingAirDodge.delay<=0){var pa=e.pendingAirDodge;e.pendingAirDodge=null;
+   if(e.state==="air")triggerAirDodge(e,pa.kx,pa.kz,pa.seq);}
+ }
+ /* 預備閃躲：刀靠近時壓縮蓄力、朝遠離刀刃方向傾斜、輕微晃動；刀移開自然恢復 */
+ var alertTarget=0,alertKx=G.knifeActual.x,alertKz=G.knifeActual.z;
+ if(G.mode==="chef"&&!G.levelDone&&
+    ["wait","idle","landed","fakecrouch","playdead","crouch"].indexOf(e.state)>=0){
+  var ad=Math.hypot(e.x-alertKx,e.z-alertKz);
+  alertTarget=clamp((2.05-ad)/1.3,0,1);
+  if(ad>.12){e.alertDirX=(e.x-alertKx)/ad;e.alertDirZ=(e.z-alertKz)/ad;}
+ }else if(G.mode==="survival"&&G.survival&&G.survival.telegraph>0&&e.state!=="air"){
+  alertKx=G.survival.target.x;alertKz=G.survival.target.z;
+  var ad2=Math.hypot(e.x-alertKx,e.z-alertKz);
+  alertTarget=clamp((1.95-ad2)/1.25,0,1);
+  if(ad2>.12){e.alertDirX=(e.x-alertKx)/ad2;e.alertDirZ=(e.z-alertKz)/ad2;}
+ }
+ if(e.pendingDodge||e.pendingAirDodge)alertTarget=1;
+ e.alert+=(alertTarget-e.alert)*Math.min(1,dt*9);
+ if(Math.abs(alertTarget-e.alert)<.01)e.alert=alertTarget;
+ var al=e.alert;
  if(e.state==="wait"||e.state==="idle"){
-  g.position.set(e.x,BOARD_Y+Math.abs(Math.sin(time*2.6+e.dancePhase))*.05,e.z);
-  g.scale.setScalar(CHARS[e.type].scale*breathe);
-  g.rotation.z=Math.sin(time*2.2+e.dancePhase)*.05;
+  var baseS=CHARS[e.type].scale*breathe;
+  g.position.set(e.x+e.alertDirX*.06*al,
+   BOARD_Y+Math.abs(Math.sin(time*2.6+e.dancePhase))*.05*(1-al*.7),
+   e.z+e.alertDirZ*.06*al);
+  g.scale.set(baseS*(1+.13*al),baseS*(1-.18*al),baseS*(1+.13*al));
+  g.rotation.z=Math.sin(time*2.2+e.dancePhase)*.05*(1-al)
+   -e.alertDirX*.22*al+Math.sin(time*16+e.dancePhase)*.035*al;
+  g.rotation.y=e.baseYaw+e.alertDirX*.18*al;
   e.laughT-=dt;
-  var laughing=e.laughT<0;
-  if(laughing&&e.laughT<-0.9)e.laughT=rand(2.5,5);
-  g.rotation.x=laughing?-.11+Math.sin(time*11+e.dancePhase)*.045:0;
+  var laughing=e.laughT<0&&al<.45;
+  if(e.laughT<-0.9)e.laughT=rand(2.5,5);
+  g.rotation.x=(laughing?-.11+Math.sin(time*11+e.dancePhase)*.045:0)
+   +e.alertDirZ*.15*al;
   if(laughing)g.position.y+=Math.abs(Math.sin(time*11))*.07;
   if(e.type==="chicken")g.rotation.x=Math.max(0,Math.sin(time*5.2+e.dancePhase))*.38;
   if(e.type==="god"||e.type==="angel")g.position.y+=.22+Math.sin(time*2+e.dancePhase)*.1;
@@ -893,6 +1176,7 @@ function updateEntity(e,dt,time){
   e.t+=dt;var fp=Math.sin(Math.min(1,e.t/.5)*Math.PI);
   g.scale.set(CHARS[e.type].scale*(1+fp*.16),CHARS[e.type].scale*(1-fp*.26),CHARS[e.type].scale*(1+fp*.16));
   g.position.set(e.x,BOARD_Y,e.z);
+  g.rotation.z=-e.alertDirX*.18*al;g.rotation.x=e.alertDirZ*.12*al;
   if(e.t>=.5){e.state="idle";e.idleTimer=rand(.35,.8);sfx("laugh");toast(CHARS[e.type].name+"：假動作！😂",900);if(e.type==="dounai")spawnBurst(e.x,BOARD_Y+1.1,e.z+.5,0xffffff,14,false,1.5);}
  }else if(e.state==="crouch"){
   e.t+=dt;var cp=Math.min(1,e.t/(e.crouchForced?.13:.24));
@@ -902,9 +1186,19 @@ function updateEntity(e,dt,time){
  }else if(e.state==="air"){
   e.t+=dt;var p=Math.min(1,e.t/e.dur);
   if(b.drift&&!e.feinted&&p>.4){e.feinted=true;e.to.x=clamp(e.to.x+rand(-.9,.9),-3.1,3.1);e.to.z=clamp(e.to.z+rand(-.5,.5),-1.75,1.75);}
-  if(b.feint&&!e.feinted&&p>.48){e.feinted=true;e.to={x:clamp(e.from.x+rand(-.7,.7),-3.1,3.1),z:clamp(e.from.z+rand(-.5,.5),-1.75,1.75)};}
-  e.x=e.from.x+(e.to.x-e.from.x)*p;e.z=e.from.z+(e.to.z-e.from.z)*p;
+  if(b.feint&&!e.feinted&&p>.48&&!e.airDodge){e.feinted=true;e.to={x:clamp(e.from.x+rand(-.7,.7),-3.1,3.1),z:clamp(e.from.z+rand(-.5,.5),-1.75,1.75)};}
+  if(e.airDodge){
+   e.airDodge.t+=dt;
+   var aq=clamp((p-e.airDodge.p0)/Math.max(.05,1-e.airDodge.p0),0,1);
+   var ae=e.airDodge.survival?aq:1-Math.pow(1-aq,3);
+   e.x=e.airDodge.fromX+(e.to.x-e.airDodge.fromX)*ae;
+   e.z=e.airDodge.fromZ+(e.to.z-e.airDodge.fromZ)*ae;
+  }else{
+   e.x=e.from.x+(e.to.x-e.from.x)*p;e.z=e.from.z+(e.to.z-e.from.z)*p;
+  }
   var h=Math.sin(p*Math.PI)*e.height;
+  if(e.airDodge&&e.airDodge.t<e.airDodge.dur)
+   h+=Math.sin(Math.min(1,e.airDodge.t/e.airDodge.dur)*Math.PI)*.22;
   g.position.set(e.x,BOARD_Y+h,e.z);
   var stretch=1+Math.sin(p*Math.PI)*.16;
   g.scale.set(CHARS[e.type].scale*(2-stretch)*.94+CHARS[e.type].scale*.06,CHARS[e.type].scale*stretch,CHARS[e.type].scale);
@@ -917,19 +1211,71 @@ function updateEntity(e,dt,time){
   e.ring.material.opacity=.25+p*.65;
   e.ring.material.color.setHex(vulnerable(e)?0x58e06b:0xffffff);
   if(p>=1){e.ring.material.opacity=0;landEntity(e);}
+ }else if(e.state==="dodge"){
+  e.t+=dt;var dp3=Math.min(1,e.t/Math.max(.001,e.dur));
+  var dtype=e.dodge?e.dodge.type:"dash",ddir=e.dodge?e.dodge.dir:{x:1,z:0};
+  var de=dodgeEase(dtype,dp3);
+  var perp=0;
+  if(dtype==="zigzag")perp=Math.sin(dp3*Math.PI*2)*.42*(1-dp3*.35);
+  else if(dtype==="spiral")perp=Math.sin(dp3*Math.PI*2)*.16;
+  e.x=e.from.x+(e.to.x-e.from.x)*de-ddir.z*perp;
+  e.z=e.from.z+(e.to.z-e.from.z)*de+ddir.x*perp;
+  e.x=clamp(e.x,-3.25,3.25);e.z=clamp(e.z,-1.9,1.9);
+  var dh=dodgeHeight(dtype,dp3);
+  if(e.type==="god"||e.type==="angel")dh+=.18*Math.sin(dp3*Math.PI);
+  g.position.set(e.x,BOARD_Y+dh,e.z);
+  var bs=CHARS[e.type].scale,msx=1,msy=1,msz=1,ds=Math.sin(dp3*Math.PI);
+  if(dtype==="slide"){msy=1-.42*ds;msx=1+.16*ds;msz=1+.16*ds;}
+  else if(dtype==="dash"){msy=1-.22*ds;msx=1+.3*ds*Math.abs(ddir.x);msz=1+.3*ds*Math.abs(ddir.z);}
+  else if(dtype==="belly"){
+   var contact=Math.pow(1-Math.abs(Math.sin(dp3*Math.PI*3)),2);
+   msy=1+.14*Math.abs(Math.sin(dp3*Math.PI*3))-.34*contact;
+   msx=1+.22*contact;msz=1+.22*contact;
+  }else if(dtype==="zigzag"){
+   var contact2=Math.pow(1-Math.abs(Math.sin(dp3*Math.PI*2)),2);
+   msy=1+.1*Math.abs(Math.sin(dp3*Math.PI*2))-.28*contact2;
+   msx=1+.18*contact2;msz=1+.18*contact2;
+  }else{msy=1+.12*ds;msx=1-.06*ds;msz=1-.06*ds;}
+  g.scale.set(bs*msx,bs*msy,bs*msz);
+  g.rotation.set(0,e.baseYaw+ddir.x*.25*ds,0);
+  e.ring.position.set(e.to.x,BOARD_Y+.04,e.to.z);
+  var drs=.6+dp3*.7;e.ring.scale.set(drs,drs,1);
+  e.ring.material.opacity=.3+dp3*.6;
+  e.ring.material.color.setHex(dp3>.78?0x58e06b:0xffffff);
+  if(dp3>=1){
+   e.ring.material.opacity=0;
+   if(e.dodge&&e.dodge.returnDance){
+    e.state="dance";e.x=e.to.x;e.z=e.to.z;e.squash=1;
+    g.position.set(e.x,BOARD_Y,e.z);g.rotation.set(0,e.baseYaw,0);
+    g.scale.setScalar(bs);
+    spawnBurst(e.x,BOARD_Y+.12,e.z,0xffffff,6,false,.7);
+   }else{
+    landEntity(e); /* 落地壓扁回彈＋綠圈判定窗，玩家可追刀 */
+   }
+  }
  }else if(e.state==="landed"){
   e.landedT+=dt;
-  g.scale.set(CHARS[e.type].scale*(1+sq*.24),CHARS[e.type].scale*(1-sq*.3),CHARS[e.type].scale*(1+sq*.24));
+  g.scale.set(CHARS[e.type].scale*(1+sq*.24+.1*al),
+   CHARS[e.type].scale*(1-sq*.3-.13*al),
+   CHARS[e.type].scale*(1+sq*.24+.1*al));
   g.position.set(e.x,BOARD_Y,e.z);
+  g.rotation.z=-e.alertDirX*.16*al+Math.sin(time*16+e.dancePhase)*.025*al;
+  g.rotation.x=e.alertDirZ*.11*al;
   e.ring.position.set(e.x,BOARD_Y+.04,e.z);e.ring.scale.set(1.3,1.3,1);
   e.ring.material.opacity=vulnerable(e)?.85:0;e.ring.material.color.setHex(0x58e06b);
   var windowEnd=(e.type==="cat"||e.type==="god"||e.type==="angel")?.66:(e.type==="poop"?.9:.48);
   if(e.landedT>windowEnd){e.ring.material.opacity=0;if(G.mode==="survival")e.state="idle";else afterLandPause(e);}
  }else if(e.state==="playdead"){
   e.t+=dt;var dp=Math.min(1,e.t/.3);
-  g.rotation.z=dp*1.45;g.position.set(e.x,BOARD_Y+dp*.34,e.z);
+  g.rotation.z=dp*1.45+Math.sin(time*18+e.dancePhase)*.05*al;
+  g.position.set(e.x,BOARD_Y+dp*.34,e.z);
   g.scale.setScalar(CHARS[e.type].scale);
-  if((G.mode==="chef"||G.mode==="extra")&&e.t>e.playDeadT){g.rotation.z=0;e.doubleLeft=0;startCrouch(e,true);toast("奶鼠突然彈起！",900);}
+  if((G.mode==="chef"||G.mode==="extra")&&e.t>e.playDeadT){
+   g.rotation.z=0;e.doubleLeft=0;toast("奶鼠突然彈起！",900);
+   triggerDodge(e,e.x+rand(-1,1),e.z+rand(-.6,.6),
+    {reason:"playdead",returnDance:G.mode==="extra",
+     target:G.mode==="extra"?{x:e.homeX,z:e.homeZ}:null});
+  }
  }else if(e.state==="dance"){
   var dp2=time*4.4+e.dancePhase;
   if(e.type==="frog"){
@@ -946,7 +1292,7 @@ function updateEntity(e,dt,time){
   g.visible=false;
  }
  /* 靜態 GLB 整體動畫：內層搖晃／脈動，配合外層跳躍、壓縮拉伸與旋轉 */
- var inner=e.rig.inner,ix=0,iz=0,isc=1;
+ var inner=e.rig.inner,ix=0,iy=0,iz=0,isc=1,iAxis=null,iAngle=0;
  if(e.state==="wait"||e.state==="idle"){
   if(e.laughT<0){ix=-.1+Math.sin(time*11+e.dancePhase)*.05;
    isc=1+Math.abs(Math.sin(time*11+e.dancePhase))*.045;}
@@ -960,6 +1306,18 @@ function updateEntity(e,dt,time){
   iz=Math.sin(pp*Math.PI)*clamp((e.to.x-e.from.x)*.14,-.3,.3);
   ix=-Math.sin(pp*Math.PI)*.12;
   isc=1+Math.sin(pp*Math.PI)*.03;
+  if(e.airDodge){
+   var ar=Math.min(1,e.airDodge.t/Math.max(.001,e.airDodge.dur));
+   var arot=dodgeRotation(e.airDodge.type,ar,e.airDodge.dir);
+   ix+=arot.x;iy+=arot.y;iz+=arot.z;
+   if(arot.axis){iAxis=arot.axis;iAngle=arot.angle;}
+  }
+ }else if(e.state==="dodge"&&e.dodge){
+  var gp=Math.min(1,e.t/Math.max(.001,e.dur));
+  var grot=dodgeRotation(e.dodge.type,gp,e.dodge.dir);
+  ix=grot.x;iy=grot.y;iz=grot.z;
+  if(grot.axis){iAxis=grot.axis;iAngle=grot.angle;}
+  isc=1+Math.sin(gp*Math.PI)*.03;
  }else if(e.state==="landed"){
   isc=1+sq*(e.type==="cat"?.16:.07);iz=sq*.06;
  }else if(e.state==="dance"){
@@ -970,14 +1328,19 @@ function updateEntity(e,dt,time){
  }else if(e.state==="playdead"){
   iz=Math.sin(time*7+e.dancePhase)*.04;
  }
- inner.rotation.set(ix,0,iz);
+ if(iAxis){
+  var axisLen=Math.max(.001,Math.hypot(iAxis.x,iAxis.z));
+  inner.quaternion.setFromAxisAngle(
+   new THREE.Vector3(iAxis.x/axisLen,0,iAxis.z/axisLen),iAngle);
+  if(iy)inner.rotateY(iy);
+ }else inner.rotation.set(ix,iy,iz);
  inner.scale.setScalar(isc);
  /* 影子跟隨 */
  var heightAbove=Math.max(0,g.position.y-BOARD_Y);
  e.shadow.position.set(e.x,BOARD_Y+.02,e.z);
  var ss=clamp(1.15-heightAbove*.22,.45,1.15);e.shadow.scale.set(ss,ss,1);
  e.shadow.material.opacity=clamp(.34-heightAbove*.07,.12,.34);
- if(e.state!=="air"&&e.state!=="landed")e.ring.material.opacity=0;
+ if(e.state!=="air"&&e.state!=="landed"&&e.state!=="dodge")e.ring.material.opacity=0;
 }
 /* ---------- 粒子與切開 ---------- */
 function spawnBurst(x,y,z,color,count,stars,speed){
@@ -995,7 +1358,8 @@ function updateParticles(dt){
  for(var i=G.particles.length-1;i>=0;i--){var p=G.particles[i];p.life-=dt;
   p.vy-=7.5*dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;
   if(p.m.position.y<BOARD_Y+.06){p.m.position.y=BOARD_Y+.06;p.vy*=-.35;p.vx*=.7;p.vz*=.7;}
-  p.m.rotation.z+=p.spin*dt;p.m.rotation.y+=p.spin*.6*dt;
+  if(p.noSpin)p.m.material.opacity=clamp(p.life*2.4,0,.55);
+  else{p.m.rotation.z+=p.spin*dt;p.m.rotation.y+=p.spin*.6*dt;}
   if(p.life<=0){scene.remove(p.m);G.particles.splice(i,1);}}
  for(var j=G.halves.length-1;j>=0;j--){var h=G.halves[j];h.t+=dt;
   h.m.position.x+=h.vx*dt;h.m.position.z+=h.vz*dt;h.vx*=Math.exp(-dt*2.2);h.vz*=Math.exp(-dt*2.2);
@@ -1037,9 +1401,15 @@ function sliceEntity(e){
  sfx("splash");sfx("pop");
  if(S.settings.shake)shakeT=Math.max(shakeT,.28);
  grantBadge("first");
- /* 其他成員嚇到跳開 */
- G.entities.forEach(function(o){if(o!==e&&o.state!=="sliced"&&(o.state==="idle"||o.state==="wait"||o.state==="landed"||o.state==="playdead")){
-  o.rig.group.rotation.z=0;o.doubleLeft=BEHAVIOR[o.type].double?1:0;startCrouch(o,true);}});
+ /* 其他成員嚇到閃開（各自錯開時間、朝遠離切口方向） */
+ var scareIdx=0;
+ G.entities.forEach(function(o){
+  if(o!==e&&o.state!=="sliced"&&
+     ["idle","wait","landed","playdead","fakecrouch","crouch"].indexOf(o.state)>=0){
+   o.rig.group.rotation.z=0;
+   triggerDodge(o,e.x,e.z,{reason:"scare",delay:.05+scareIdx*.08});
+   scareIdx++;
+  }});
  toast("切中"+def.name+"！🥛⭐",1400);
  updateHUD();
  if(G.waveQueue&&G.waveQueue.length)G.waveTimer=.8;
@@ -1063,7 +1433,7 @@ function pressChop(){
  if(G.mode!=="chef"&&G.mode!=="bonus")return;
  if(G.knifeAnim>=0)return;
  G.knifeAnim=0;G.knifeImpactDone=false;sfx("whoosh");
- if(G.mode==="chef"){G.chops++;updateHUD();}
+ if(G.mode==="chef"){G.chops++;G.chopSeq++;chefDodgeReaction();updateHUD();}
 }
 function knifeImpact(){
  sfx("chop");if(S.settings.shake)shakeT=Math.max(shakeT,.16);
@@ -1081,20 +1451,55 @@ function knifeImpact(){
   if(useD<bestD){bestD=useD;best=e;}});
  var reach=best?CHARS[best.type].radius+.42:0;
  if(best&&bestD<=reach&&vulnerable(best)){sliceEntity(best);return;}
- /* 砍空：刀痕留在砧板上 */
+ /* 砍空：刀痕留在原位置（角色已閃開） */
  addKnifeMark(G.knifeActual.x,G.knifeActual.z);
  S.misses++;checkExtraUnlocks();
- if(best&&bestD<=reach+0.55){
-  if(best.state==="air"){toast("太早了！等腳底碰砧板！",1300);sfx("laugh");
-   best.to={x:clamp(best.to.x+rand(-1.4,1.4),-3.1,3.1),z:clamp(best.to.z+rand(-.8,.8),-1.75,1.75)};}
-  else if(best.state==="playdead"){S.mouseTricks++;if(S.mouseTricks>=3)unlockExtra("fake");
-   toast("被奶鼠騙了！牠是裝死的！",1400);best.rig.group.rotation.z=0;startCrouch(best,true);}
-  else{toast(best.hopCount===0?"牠跳起來了！預測落點！":"太晚了！牠逃走了！",1300);
-   best.doubleLeft=BEHAVIOR[best.type].double?1:0;startCrouch(best,true);}
+ var dodged=G.entities.filter(function(e){
+  return (e.dodge&&e.dodge.seq===G.chopSeq&&e.state==="dodge")||
+         (e.airDodge&&e.airDodge.seq===G.chopSeq&&e.state==="air")||
+         (e.pendingDodge&&e.pendingDodge.seq===G.chopSeq);});
+ if(dodged.length){
+  var de=dodged[0],dInfo=de.airDodge&&de.airDodge.seq===G.chopSeq?de.airDodge:de.dodge;
+  var dLabel=dInfo&&DODGE_TYPES[dInfo.type]?DODGE_TYPES[dInfo.type].label:"閃避";
+  var dName=CHARS[de.type].name;
+  if(dInfo&&dInfo.reason==="playdead"){
+   S.mouseTricks++;if(S.mouseTricks>=3)unlockExtra("fake");
+   toast("被奶鼠騙了！牠裝死後"+dLabel+"閃開！",1500);
+  }else if(dInfo&&dInfo.reason==="air")
+   toast("太早了！"+dName+"空中"+dLabel+"，落點變了！",1400);
+  else if(dInfo&&dInfo.reason==="late")
+   toast("太晚了！"+dName+dLabel+"逃走了！",1400);
+  else if(dInfo&&dInfo.reason==="wrong")
+   toast("落點不對，"+dName+dLabel+"閃開了！",1300);
+  else toast(dName+dLabel+"，閃開了！等牠落地再切！",1300);
+  sfx("laugh");
+ }else if(best&&bestD<=reach+0.55){
+  if(best.state==="air"){
+   if(triggerAirDodge(best,G.knifeActual.x,G.knifeActual.z,G.chopSeq))
+    toast("太早了！"+CHARS[best.type].name+"空中扭身改落點！",1400);
+   else toast("太早了！等腳底碰砧板！",1300);
+   sfx("laugh");
+  }else if(best.state==="dodge"){
+   toast(CHARS[best.type].name+"還在閃躲，等牠落地綠圈亮起！",1200);
+  }else if(best.state==="playdead"){
+   S.mouseTricks++;if(S.mouseTricks>=3)unlockExtra("fake");
+   toast("被奶鼠騙了！牠是裝死的！",1400);best.rig.group.rotation.z=0;
+   triggerDodge(best,G.knifeActual.x,G.knifeActual.z,{seq:G.chopSeq,reason:"playdead",delay:.03});
+  }else{
+   toast(best.hopCount===0?"牠閃開了！預測落點！":"太晚了！牠閃開逃走了！",1300);
+   triggerDodge(best,G.knifeActual.x,G.knifeActual.z,
+    {seq:G.chopSeq,reason:best.state==="landed"?"late":"ground",delay:.03});
+  }
  }else{
   toast("砍空了！落點不對",1100);
-  var near=G.entities.filter(function(e){return e.state==="wait"||e.state==="idle";})[0];
-  if(near&&Math.hypot(near.x-G.knifeActual.x,near.z-G.knifeActual.z)<2.2)startCrouch(near,true);
+  var near=null,nearD=1e9;
+  G.entities.forEach(function(e){
+   if(["wait","idle","landed","fakecrouch"].indexOf(e.state)<0)return;
+   var d=Math.hypot(e.x-G.knifeActual.x,e.z-G.knifeActual.z);
+   if(d<nearD){nearD=d;near=e;}});
+  if(near&&nearD<2.6)
+   triggerDodge(near,G.knifeActual.x,G.knifeActual.z,{seq:G.chopSeq,reason:"wrong",delay:.04});
+  else if(near)near.alert=1;
  }
  updateHUD();
 }
@@ -1212,11 +1617,24 @@ function startSurvival(charType,personality){
 }
 function survivalJump(){
  var sv=G.survival;if(!sv||sv.over||sv.air)return;
+ if(sv.entity.state==="dodge"||sv.entity.state==="sliced")return;
  sv.air=true;sv.airT=0;sv.from={x:sv.entity.x,z:sv.entity.z};
  var d=sv.dir,dist=1.55;
  sv.to={x:clamp(sv.entity.x+d.x*dist,-3.1,3.1),z:clamp(sv.entity.z+d.z*dist,-1.75,1.75)};
- sv.entity.state="air";sv.entity.rig.group.rotation.set(0,0,0);sv.entity.from=sv.from;sv.entity.to=sv.to;sv.entity.dur=.55;sv.entity.height=1.25;sv.entity.t=0;
- sfx("boing");
+ var e=sv.entity;
+ e.state="air";e.rig.group.rotation.set(0,0,0);e.from=sv.from;e.to=sv.to;
+ e.dur=.55;e.height=1.25;e.t=0;
+ /* 玩家跳躍就是閃避動畫：依角色個性翻滾／扭身／旋轉 */
+ var pool=(DODGE_PREFS[e.type]||[]).filter(function(t){
+  return["spiral","spin","backflip","frontflip","rollLeft","rollRight","zigzag","belly"].indexOf(t)>=0;});
+ if(!pool.length)pool=["spin","spiral"];
+ var dtype=pickDodgeType(e,{x:d.x,z:d.z},pool);
+ e.airDodge={type:dtype,t:0,dur:.55,dir:{x:d.x,z:d.z},seq:0,
+  fromX:e.x,fromZ:e.z,p0:0,reason:"survival",survival:true};
+ e.airDodgeUsed=true;e.lastDodgeType=dtype;e.dodgeCount++;
+ spawnSpeedLines(e.x,BOARD_Y+.95,e.z,{x:d.x,z:d.z});
+ spawnBurst(e.x,BOARD_Y+.14,e.z,0xf7e3b0,6,false,.8);
+ sfx("boing");sfx("whoosh");
 }
 function survivalKnifeImpact(){
  var sv=G.survival;if(!sv||sv.over)return;
@@ -1242,6 +1660,8 @@ function survivalKnifeImpact(){
   },900);
  }else{
   sv.dodges++;sfx("laugh");toast("躲過了！第 "+sv.dodges+" 刀",800);updateHUD();
+  if(!sv.air&&e.state!=="dodge"&&d<CHARS[sv.charType].radius+1.05)
+   triggerDodge(e,G.knifeActual.x,G.knifeActual.z,{reason:"survival",delay:.03});
  }
 }
 function updateSurvival(dt){
@@ -1266,7 +1686,8 @@ function updateSurvival(dt){
   var e2=sv.entity;e2.ring.position.set(sv.target.x,BOARD_Y+.04,sv.target.z);
   e2.ring.material.opacity=.9;e2.ring.material.color.setHex(0xff5252);
   var rs=.7+(1-sv.telegraph/sv.personality.telegraph)*.6;e2.ring.scale.set(rs,rs,1);
-  if(sv.telegraph<=0){e2.ring.material.opacity=0;G.knifeAnim=0;G.knifeImpactDone=false;sfx("whoosh");}
+  if(sv.telegraph<=0){e2.ring.material.opacity=0;e2.alert=1;
+   G.knifeAnim=0;G.knifeImpactDone=false;sfx("whoosh");}
  }
  if(Math.floor(sv.time*10)!==Math.floor((sv.time-dt)*10))updateHUD();
 }
@@ -1277,11 +1698,12 @@ function playExtra(id){
   ensureModels(types,function(){playExtra(id);}).then(function(){playExtra(id);},function(){});
   return;
  }
- closePanel();clearStage();G.jumpfrogWarned=false;G.mode="extra";G.extraT=9;showGameUI(true);
+ closePanel();clearStage();G.jumpfrogWarned=false;G.mode="extra";G.extraT=9;
+ G.extraDodgeT=.9;G.extraDodgeIdx=0;showGameUI(true);
  document.getElementById("hudLeft").innerHTML="Extras<small>"+EXTRAS.filter(function(x){return x.id===id;})[0].name+"</small>";
  document.getElementById("hudMid").innerHTML="🎁<small>演出中</small>";
  document.getElementById("chopBtn").innerHTML="返回<small>首頁</small>";
- setHint("演出中…按返回回首頁");
+ setHint("演出中…家族成員會輪流展示閃避動作，按返回回首頁");
  var spots=types.length===1?[[0,0]]:(types.length===3?[[-2,.4],[0,-.3],[2,.4]]:[[-2.8,.5],[-1.4,-.5],[0,.5],[1.5,-.5],[2.8,.4]]);
  types.forEach(function(t,i){var e=spawnEntity(t,spots[i][0],spots[i][1],{state:"dance",idleTimer:999});
   if(id==="hat"||id==="chefhat"){e.rig.hat=makeHat(id==="hat"?"top":"chef");e.rig.hat.position.set(0,2.02,0);e.rig.group.add(e.rig.hat);}
@@ -1297,12 +1719,13 @@ function playExtraChar(type){
   ensureModels(types,function(){playExtraChar(type);}).then(function(){playExtraChar(type);},function(){});
   return;
  }
- closePanel();clearStage();G.jumpfrogWarned=false;G.mode="extra";G.extraT=9;showGameUI(true);
+ closePanel();clearStage();G.jumpfrogWarned=false;G.mode="extra";G.extraT=9;
+ G.extraDodgeT=.8;G.extraDodgeIdx=0;showGameUI(true);
  var c=CHARS[type];
  document.getElementById("hudLeft").innerHTML="家族圖鑑<small>No."+c.no+" "+c.name+"</small>";
  document.getElementById("hudMid").innerHTML="🎁<small>"+c.move+"</small>";
  document.getElementById("chopBtn").innerHTML="返回<small>首頁</small>";
- setHint("No."+c.no+" "+c.name+"："+c.desc+(type==="jumpfrog"?"（模型缺漏：來源無此模型，暫以標示牌呈現）":""));
+ setHint("No."+c.no+" "+c.name+"："+c.desc+"（演出會展示牠的閃避動作）"+(type==="jumpfrog"?"（模型缺漏：來源無此模型，暫以標示牌呈現）":""));
  spawnEntity(type,0,0,{state:"dance",idleTimer:999});
  spawnEntity("frog",-2.4,.5,{state:"dance",idleTimer:999});
  spawnEntity("smallfrog",2.4,.5,{state:"dance",idleTimer:999});
@@ -1633,6 +2056,21 @@ function animate(){
    if(G.mode==="extra"){
     G.extraT-=dt;
     if(Math.random()<dt*2)spawnBurst(rand(-2.5,2.5),BOARD_Y+1.8,rand(-1,1),0xffd23f,5,true,1.2);
+    /* 圖鑑演出：輪流展示閃避動作，閃完回原位附近繼續跳舞 */
+    G.extraDodgeT-=dt;
+    if(G.extraDodgeT<=0){
+     G.extraDodgeT=1.65;
+     var dancers=G.entities.filter(function(e){return e.state==="dance";});
+     if(dancers.length){
+      var de=dancers[G.extraDodgeIdx++%dancers.length];
+      var atHome=Math.abs(de.x-de.homeX)<.3;
+      var tx=atHome?clamp(de.homeX+(de.dodgeCount%2?-1.15:1.15),-3.05,3.05):de.homeX;
+      var tz=atHome?clamp(de.homeZ+(de.dodgeCount%2?.45:-.45),-1.7,1.7):de.homeZ;
+      if(triggerDodge(de,de.x-(tx-de.x),de.z-(tz-de.z),
+          {reason:"extra",returnDance:true,target:{x:tx,z:tz}}))
+       toast(CHARS[de.type].name+"："+DODGE_TYPES[de.dodge.type].label+"！",950);
+     }
+    }
     if(G.extraT<=0)goMenu();
    }
    /* 砧板輕微呼吸感與道具律動 */

@@ -1,6 +1,6 @@
 # 幹掉奶氏
 
-公開遊玩版 v1.3.0。
+公開遊玩版 v1.3.1。
 
 遊玩網址：https://jianmiau.github.io/JianMiauSliceThatMilkyFrog-play/
 
